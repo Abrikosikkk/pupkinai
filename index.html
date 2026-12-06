@@ -162,7 +162,7 @@ const state = {
   view: 'landing', user: null, profile: null,
   chats: [], currentChat: null, messages: [],
   models: [], selectedModel: null,
-  pending: false, adminTab: 'models', newKeys: []
+  pending: false, adminTab: 'models', newKeys: [], status: ''
 };
 let authMode = 'login';
 
@@ -179,6 +179,56 @@ function translateErr(msg = '') {
   if (msg.includes('already registered')) return 'Такой пользователь уже есть';
   if (msg.includes('Password should be')) return 'Пароль слишком короткий (минимум 6 символов)';
   return msg;
+}
+
+// ============ Срок подписки ============
+function activePlan() {
+  const p = state.profile;
+  if (!p) return 'none';
+  const expired = p.plan_expires_at && new Date(p.plan_expires_at) <= new Date();
+  return (p.plan === 'premium' || p.plan === 'ultra') && expired ? 'free' : p.plan;
+}
+
+function timeLeftHtml() {
+  const p = state.profile;
+  if (!p?.plan_expires_at || !['premium', 'ultra'].includes(p.plan)) return '';
+  return `<span data-expires="${esc(p.plan_expires_at)}" style="color:var(--ok);font-size:13px"></span>`;
+}
+
+function tickTimers() {
+  const pad = (n) => String(n).padStart(2, '0');
+  document.querySelectorAll('[data-expires]').forEach((el) => {
+    const left = Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000);
+    if (left <= 0) {
+      el.textContent = 'Подписка истекла, активируйте новый ключ';
+      el.style.color = 'var(--danger)';
+      return;
+    }
+    const d = Math.floor(left / 86400);
+    const h = Math.floor((left % 86400) / 3600);
+    const m = Math.floor((left % 3600) / 60);
+    const s = left % 60;
+    el.textContent = `Осталось: ${d} д ${pad(h)}:${pad(m)}:${pad(s)}`;
+  });
+}
+setInterval(tickTimers, 1000);
+
+// ============ Повтор запроса (до 5 раз) ============
+async function withRetry(fn, retries = 5) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      if (attempt < retries) {
+        state.status = `Ошибка, повтор ${attempt + 1} из ${retries}...`;
+        renderMessages();
+        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
 }
 
 // ============ Роутинг ============
@@ -321,12 +371,12 @@ async function handleAuth(f) {
 
 // ============ Выбор плана ============
 function renderPlans() {
-  const cur = state.profile?.plan || 'none';
+  const cur = activePlan();
   $('#app').innerHTML = `
   <div class="section" style="padding-top:50px">
     <div style="text-align:center;margin-bottom:40px">
       <h1 style="font-size:40px;letter-spacing:-1px;margin-bottom:10px">Выберите тариф</h1>
-      <p class="muted">Текущий план: <b>${PLAN_NAMES[cur]}</b>
+      <p class="muted">Текущий план: <b>${PLAN_NAMES[cur]}</b> ${timeLeftHtml()}
         ${cur !== 'none' ? `· <button class="btn btn-sm btn-ghost" data-go="app">← К чатам</button>` : ''}</p>
     </div>
     <div class="plans">
@@ -386,8 +436,9 @@ async function renderApp() {
       <div class="chat-list" id="chat-list"></div>
       <div class="user-box">
         <div>${esc(state.user.email)}</div>
+        ${timeLeftHtml()}
         <div class="row" style="justify-content:space-between">
-          <span class="pill">${PLAN_NAMES[p.plan]}</span>
+          <span class="pill">${PLAN_NAMES[activePlan()]}</span>
           <span class="row" style="gap:4px">
             <button class="btn btn-sm btn-ghost" data-go="plans">Тариф</button>
             ${p.admin ? `<button class="btn btn-sm btn-ghost" data-go="admin">Админка</button>` : ''}
@@ -505,7 +556,7 @@ function renderMessages() {
         <div class="av">${m.role === 'user' ? initial : 'P'}</div>
         <div class="body">${fmt(m.content)}</div>
       </div>`).join('')}
-    ${state.pending ? `<div class="msg assistant"><div class="av">P</div><div class="body typing">Думаю...</div></div>` : ''}
+    ${state.pending ? `<div class="msg assistant"><div class="av">P</div><div class="body typing">${esc(state.status || 'Думаю...')}</div></div>` : ''}
   </div>`;
   box.scrollTop = box.scrollHeight;
 }
@@ -550,7 +601,8 @@ async function sendMessage() {
     const { error: e1 } = await sb.from('messages').insert({ chat_id: chat.id, role: 'user', content: text });
     if (e1) throw e1;
 
-    const reply = await callModel(state.selectedModel, state.messages.slice(-30));
+    const history = state.messages.slice(-30);
+    const reply = await withRetry(() => callModel(state.selectedModel, history));
 
     const { error: e3 } = await sb.from('messages').insert({ chat_id: chat.id, role: 'assistant', content: reply });
     if (e3) throw e3;
@@ -567,6 +619,7 @@ async function sendMessage() {
     toast('Ошибка: ' + ex.message);
   } finally {
     state.pending = false;
+    state.status = '';
     renderMessages();
   }
 }
@@ -651,6 +704,8 @@ async function renderAdminKeys() {
         </select>
         <label>Количество (1–50)</label>
         <input name="count" type="number" min="1" max="50" value="5" required>
+        <label>Срок действия (дней)</label>
+        <input name="days" type="number" min="1" max="3650" value="30" required>
         <button class="btn btn-primary" type="submit">Сгенерировать</button>
       </form>
       ${state.newKeys.length ? `
@@ -660,15 +715,16 @@ async function renderAdminKeys() {
     <div class="card">
       <h3 class="title">Ключи (${data.length})</h3>
       <table>
-        <thead><tr><th>Код</th><th>План</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>Код</th><th>План</th><th>Срок</th><th>Статус</th><th></th></tr></thead>
         <tbody>
           ${data.map(k => `
             <tr>
               <td><code>${esc(k.code)}</code></td>
               <td><span class="pill">${PLAN_NAMES[k.plan]}</span></td>
+              <td>${k.duration_days} дн.</td>
               <td>${k.used_by ? 'Использован' : 'Свободен'}</td>
               <td>${k.used_by ? '' : `<button class="btn btn-sm btn-danger" data-action="del-key" data-code="${esc(k.code)}">Удалить</button>`}</td>
-            </tr>`).join('') || '<tr><td colspan="4" class="muted">Ключей нет</td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="5" class="muted">Ключей нет</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -743,8 +799,9 @@ document.addEventListener('submit', async (e) => {
   if (f.id === 'key-form') {
     const plan = f.plan.value;
     const n = Math.min(50, Math.max(1, parseInt(f.count.value, 10) || 1));
+    const days = Math.min(3650, Math.max(1, parseInt(f.days.value, 10) || 30));
     const codes = Array.from({ length: n }, () => genCode());
-    const { error } = await sb.from('plan_keys').insert(codes.map(code => ({ code, plan })));
+    const { error } = await sb.from('plan_keys').insert(codes.map(code => ({ code, plan, duration_days: days })));
     if (error) return toast(error.message);
     state.newKeys = codes;
     toast(`Создано ключей: ${n}`);
