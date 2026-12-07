@@ -11,7 +11,7 @@
 <style>
 :root{
   --bg:#fbfaf7; --side:#f3f2ee; --line:#e4e2db; --ink:#1d1d1b; --muted:#75736c;
-  --accent:#b5452c; --dark:#1f201d;
+  --accent:#b5452c; --dark:#1f201d; --bad:#b03a2e; --good:#2e7d4f;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -22,8 +22,8 @@ h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;font-weight:400}
 #app{height:100vh}
 .hidden{display:none !important}
 .muted{color:var(--muted)}
-.err{color:#b03a2e;font-size:13px;min-height:18px}
-.ok{color:#2e7d4f;font-size:13px}
+.err{color:var(--bad);font-size:13px;min-height:18px}
+.ok{color:var(--good);font-size:13px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
 /* ---------- Кнопки и поля ---------- */
@@ -33,7 +33,7 @@ h1,h2,h3{font-family:Newsreader,Georgia,"Times New Roman",serif;font-weight:400}
 .btn-primary{background:var(--dark);color:#fff;border-color:var(--dark);font-weight:600}
 .btn-primary:hover:not(:disabled){background:#2e302b}
 .btn-ghost{background:none;border-color:transparent}
-.btn-danger{color:#b03a2e}
+.btn-danger{color:var(--bad)}
 .btn-sm{padding:6px 11px;font-size:13px;border-radius:9px}
 .btn-outline{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:500;font-size:13.5px}
 .btn-outline:hover{background:#f6f5f1}
@@ -41,10 +41,11 @@ input,select,textarea{background:#fff;border:1px solid var(--line);border-radius
 input:focus,select:focus{border-color:#9b9990}
 .form{display:flex;flex-direction:column;gap:10px}
 .form label{font-size:12.5px;color:var(--muted);margin-top:4px}
-.tabs{display:inline-flex;background:#eeece6;border-radius:12px;padding:4px;margin-bottom:20px}
+.tabs{display:inline-flex;background:#eeece6;border-radius:12px;padding:4px;margin-bottom:20px;flex-wrap:wrap}
 .tabs button{padding:8px 16px;border:none;background:none;border-radius:9px;color:var(--muted);font-weight:500}
 .tabs button.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .pill{font-size:12px;padding:3px 9px;border-radius:999px;background:#f1efe9;border:1px solid var(--line);white-space:nowrap}
+.pill.bad{color:var(--bad)}
 
 /* ---------- Иконки моделей ---------- */
 .mi{position:relative;display:inline-grid;place-items:center;border-radius:7px;background:#ebe9e2;font-weight:600;flex:none;overflow:hidden;color:var(--ink)}
@@ -97,6 +98,12 @@ input:focus,select:focus{border-color:#9b9990}
 .msg.assistant .body{width:100%}
 .msg-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .msg-img{max-width:280px;max-height:260px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block}
+.think{margin:0 0 10px;font-size:13.5px;color:var(--muted);max-width:85%}
+.think summary{cursor:pointer;list-style:none;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:#fff;user-select:none}
+.think summary::-webkit-details-marker{display:none}
+.think summary::before{content:"▸";transition:transform .15s}
+.think[open] summary::before{transform:rotate(90deg)}
+.think-body{margin-top:8px;padding:10px 12px;border-left:2px solid var(--line);white-space:pre-wrap;word-wrap:break-word;line-height:1.6;max-height:240px;overflow-y:auto}
 .typing{color:var(--muted);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.4}}
 .code{background:#f0efea;padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0;white-space:pre;font-size:13px}
@@ -153,6 +160,7 @@ input:focus,select:focus{border-color:#9b9990}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px}
 .card.title-card{min-width:0;overflow-x:auto}
 .card h3{font-size:24px;margin-bottom:14px}
+.card.gap{margin-bottom:18px}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
 .plan{display:flex;flex-direction:column;gap:12px}
 .plan h3{font-size:28px;margin-bottom:0}
@@ -165,12 +173,20 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--muted);font-weight:500;font-size:12.5px}
 td code{font-size:12px;color:var(--muted);word-break:break-all}
+.info-line{margin:6px 0;color:var(--muted)}
+.info-line b{color:var(--ink);font-weight:600}
+.mcp-row{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px;background:#fdfcf9}
+.mcp-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.mcp-name{font-weight:600;font-size:14.5px}
+.mcp-url{font-size:12.5px;color:var(--muted);word-break:break-all}
+.mcp-tools{font-size:13px;color:var(--muted);line-height:1.6}
 
-/* ---------- Модалка входа ---------- */
+/* ---------- Модалка ---------- */
 .modal-back{position:fixed;inset:0;background:rgba(30,28,24,.25);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:20px}
-.modal{background:#fff;border-radius:22px;padding:30px;width:100%;max-width:400px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.2)}
+.modal{background:#fff;border-radius:22px;padding:30px;width:100%;max-width:420px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.2);max-height:90vh;overflow-y:auto}
 .modal h2{font-size:30px;margin:16px 0 6px;letter-spacing:-.5px}
 .modal .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.modal hr{border:none;border-top:1px solid var(--line);margin:8px 0}
 .modal-x{position:absolute;top:14px;right:16px;border:none;background:none;font-size:16px;color:var(--muted)}
 .modal-logo{display:flex;align-items:center;gap:8px;font-family:Newsreader,Georgia,serif;font-size:21px;font-weight:600}
 
@@ -204,7 +220,7 @@ const SUPABASE_ANON_KEY = 'sb_publishable_tW878NL20rfUCTeh0uTnTQ_lPd2eOS9';
 // ============================================
 
 const PLAN_NAMES = { none: 'Не выбран', free: 'Free', premium: 'Premium', ultra: 'Ultra' };
-const VIEW_TITLES = { chat: 'Чат', models: 'Модели', plans: 'Подписка', admin: 'Панель администратора' };
+const VIEW_TITLES = { chat: 'Чат', models: 'Модели', plans: 'Подписка', settings: 'Настройки', admin: 'Панель администратора' };
 const MAX_IMAGES = 4;
 const RETRIES = 5;
 
@@ -227,6 +243,7 @@ const I = {
   chat: svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.9A8 8 0 1 1 21 12Z"/>'),
   layers: svg('<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>'),
   card: svg('<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
   shield: svg('<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/>'),
   user: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.2 18.2c1.4-2 3.5-3 5.8-3s4.4 1 5.8 3"/>'),
   out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
@@ -238,6 +255,7 @@ const LOGO = `<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const fmtDate = (s) => new Date(s).toLocaleDateString('ru-RU');
 
 const configured = !SUPABASE_URL.includes('YOUR-') && !SUPABASE_ANON_KEY.includes('YOUR-');
 if (!configured) $('#config-warn').classList.remove('hidden');
@@ -247,9 +265,13 @@ const state = {
   view: 'chat', user: null, profile: null,
   chats: [], currentChat: null, messages: [],
   models: [], selectedModel: null,
-  pending: false, adminTab: 'models', newKeys: [], status: '',
+  pending: false, status: '',
+  steps: [], reasoning: '', streamText: '', thinkStart: 0, thinkEnd: 0,
   pendingImages: [],   // картинки, которые ещё не отправлены: { blob, url }
-  imageUrls: {}        // путь картинки в хранилище -> ссылка для показа
+  imageUrls: {},       // путь картинки в хранилище -> ссылка для показа
+  mcpServers: [],      // свои MCP-серверы пользователя
+  mcpTest: {},         // результат проверки сервера: { tools } или { error }
+  adminTab: 'models', adminModels: [], adminUsers: [], userSearch: '', newKeys: []
 };
 let authMode = 'login';
 let iconTargetId = null;
@@ -275,6 +297,9 @@ function friendly(err) {
     [/Войдите в аккаунт|JWT|Сессия|session/i, 'Сессия закончилась. Войдите в аккаунт заново.'],
     [/Failed to fetch|NetworkError|Load failed/i, 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'],
     [/Нет доступа к этой модели/i, 'Эта модель недоступна на вашем тарифе.'],
+    [/Нет прав администратора/i, 'Это действие доступно только администратору.'],
+    [/отключена администратором/i, 'Эта модель сейчас отключена администратором.'],
+    [/Нельзя заблокировать себя|Нельзя забрать права у себя/i, 'Нельзя применить это действие к своему аккаунту.'],
     [/duplicate key/i, 'Такая запись уже есть.'],
     [/row-level security|permission denied/i, 'Недостаточно прав для этого действия.'],
     [/Bucket not found/i, 'Хранилище картинок ещё не настроено. Сообщите администратору.'],
@@ -314,7 +339,7 @@ function fileToIconDataUrl(file) {
   });
 }
 
-// Уменьшает картинку до 1600 px и сохраняет как JPEG, чтобы быстро отправлять
+// Уменьшает картинку до 1600 px и сохраняет как JPEG
 function resizeToJpeg(file, max = 1600) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -349,16 +374,17 @@ function activePlan() {
 function timeLeftHtml() {
   const p = state.profile;
   if (!p?.plan_expires_at || !['premium', 'ultra'].includes(p.plan)) return '';
-  return `<span data-expires="${esc(p.plan_expires_at)}" style="color:#2e7d4f;font-size:13px"></span>`;
+  return `<span data-expires="${esc(p.plan_expires_at)}" style="color:var(--good);font-size:13px"></span>`;
 }
 
 function tickTimers() {
+  tickThink();
   const pad = (n) => String(n).padStart(2, '0');
   document.querySelectorAll('[data-expires]').forEach((el) => {
     const left = Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000);
     if (left <= 0) {
       el.textContent = 'Срок тарифа истёк. Активируйте новый ключ.';
-      el.style.color = '#b03a2e';
+      el.style.color = 'var(--bad)';
       return;
     }
     const d = Math.floor(left / 86400);
@@ -370,6 +396,51 @@ function tickTimers() {
 }
 setInterval(tickTimers, 1000);
 
+// ============ Блок «Думает»: что сейчас делает модель ============
+function thinkSecs() {
+  const end = state.thinkEnd || Date.now();
+  return Math.max(0, Math.floor((end - state.thinkStart) / 1000));
+}
+
+function thinkText() {
+  const steps = state.steps.map(s => '• ' + s).join('\n');
+  return [steps, state.reasoning.trim()].filter(Boolean).join('\n\n');
+}
+
+function tickThink() {
+  const sum = $('#think-sum');
+  if (!sum || !state.pending) return;
+  sum.textContent = state.streamText ? `Подумал ${thinkSecs()} с` : `Думает · ${thinkSecs()} с`;
+}
+
+// Обновляет блок «Думает» и текст ответа на месте, без перерисовки всего чата
+function updatePending() {
+  const el = $('#pending');
+  if (!el) return;
+  const think = $('#think');
+  const body = $('#think-body');
+  const text = thinkText();
+  tickThink();
+  body.textContent = text;
+  body.scrollTop = body.scrollHeight;
+  think.classList.toggle('hidden', !text);
+  $('#reply-body').textContent = state.streamText;
+  // Когда пошёл ответ, блок рассуждений сворачиваем один раз (пользователь может открыть его сам)
+  if (state.streamText && !think.dataset.closed) {
+    think.open = false;
+    think.dataset.closed = '1';
+  }
+}
+
+function thinkInfo() {
+  return { secs: thinkSecs(), text: thinkText() };
+}
+
+function thinkBlockHtml(t) {
+  if (!t?.text) return '';
+  return `<details class="think"><summary>Подумал ${t.secs} с</summary><div class="think-body">${esc(t.text)}</div></details>`;
+}
+
 // ============ Повтор запроса (до 5 раз) ============
 async function withRetry(fn, retries = RETRIES) {
   let lastErr;
@@ -380,7 +451,8 @@ async function withRetry(fn, retries = RETRIES) {
       lastErr = e;
       if (attempt < retries) {
         state.status = `Не получилось ответить, пробуем снова (${attempt + 1} из ${retries})…`;
-        renderMessages();
+        state.steps.push(state.status);
+        updatePending();
         await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
     }
@@ -401,13 +473,24 @@ function renderShell() {
 }
 
 function go(view = state.view) {
-  if (!state.user && (view === 'plans' || view === 'admin')) return openAuth('login');
+  if (!state.user && ['plans', 'admin', 'settings'].includes(view)) return openAuth('login');
   if (view === 'admin' && !state.profile?.admin) view = 'chat';
   if (state.user && state.profile?.plan === 'none' && view !== 'plans') view = 'plans';
   state.view = view;
   renderSidebar();
   renderTop();
-  ({ chat: renderChat, models: renderModels, plans: renderPlans, admin: renderAdmin })[view]();
+
+  if (state.user && state.profile?.banned) {
+    $('#view').innerHTML = `
+      <div class="page">
+        <h1 class="page-title">Аккаунт заблокирован</h1>
+        <p class="page-sub">Вы не можете пользоваться сервисом. Если это ошибка, свяжитесь с администратором.</p>
+        <button class="btn" data-action="logout">Выйти из аккаунта</button>
+      </div>`;
+    return;
+  }
+
+  ({ chat: renderChat, models: renderModels, plans: renderPlans, settings: renderSettings, admin: renderAdmin })[view]();
 }
 
 function renderSidebar() {
@@ -424,6 +507,7 @@ function renderSidebar() {
     ${u ? `<div class="side-label">Недавние</div><div class="recent" id="chat-list"></div>` : ''}
     <div class="side-label">Аккаунт</div>
     ${u ? navItem('plans', 'Подписка', I.card) : ''}
+    ${u ? navItem('settings', 'Настройки', I.gear) : ''}
     ${u && state.profile?.admin ? navItem('admin', 'Админка', I.shield) : ''}
     ${u ? `<button class="nav-item" data-action="logout">${I.out}<span>Выйти</span></button>` : ''}
     <div class="side-foot">
@@ -499,7 +583,7 @@ async function loadProfile() {
 async function enterAfterAuth() {
   closeAuth();
   await loadProfile();
-  await Promise.all([loadModels(), loadChats()]);
+  await Promise.all([loadModels(), loadChats(), loadMcp()]);
   go('chat');
 }
 
@@ -537,7 +621,10 @@ async function handleAuth(f) {
 
 async function logout() {
   await sb.auth.signOut();
-  Object.assign(state, { user: null, profile: null, chats: [], currentChat: null, messages: [], models: [], selectedModel: null, pending: false, status: '', pendingImages: [] });
+  Object.assign(state, {
+    user: null, profile: null, chats: [], currentChat: null, messages: [], models: [], selectedModel: null,
+    pending: false, status: '', pendingImages: [], mcpServers: [], mcpTest: {}
+  });
   go('chat');
 }
 
@@ -620,6 +707,7 @@ function msgHtml(m) {
     .map(p => state.imageUrls[p] ? `<img class="msg-img" src="${esc(state.imageUrls[p])}" alt="Картинка из чата">` : '')
     .join('');
   return `
+    ${m.role === 'assistant' ? thinkBlockHtml(m.think) : ''}
     <div class="msg ${m.role}">
       <div class="body">${imgs ? `<div class="msg-imgs">${imgs}</div>` : ''}${m.content ? fmt(m.content) : ''}</div>
     </div>`;
@@ -652,17 +740,47 @@ function renderMessages() {
   } else {
     const msgs = state.messages.map(msgHtml).join('');
     const pending = state.pending
-      ? `<div class="msg assistant"><div class="body typing">${esc(state.status || 'Думаю…')}</div></div>` : '';
+      ? `<div class="msg assistant" id="pending">
+           <details class="think" id="think" open>
+             <summary id="think-sum">Думает · 0 с</summary>
+             <div class="think-body" id="think-body"></div>
+           </details>
+           <div class="body" id="reply-body"></div>
+         </div>` : '';
     box.innerHTML = `<div class="msg-wrap">${msgs}${pending}</div>`;
+    updatePending();
     box.scrollTop = box.scrollHeight;
   }
 }
 
-// Запрос идёт через Edge Function (прокси), поэтому CORS не мешает
-async function callModel(modelUuid, messages) {
+// Все запросы к Edge Function `chat` (модель, проверка MCP-серверов)
+async function callFn(body) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) throw new Error('Сессия закончилась. Войдите заново.');
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${session.access_token}`
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
 
+// Потоковый ответ модели: статусы, рассуждения и текст приходят по мере работы
+async function callModelStream(modelUuid, messages) {
+  Object.assign(state, {
+    steps: ['Отправляю запрос модели…'], reasoning: '', streamText: '',
+    thinkStart: Date.now(), thinkEnd: 0
+  });
+  updatePending();
+
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) throw new Error('Сессия закончилась. Войдите заново.');
   const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
     method: 'POST',
     headers: {
@@ -672,13 +790,49 @@ async function callModel(modelUuid, messages) {
     },
     body: JSON.stringify({
       model_uuid: modelUuid,
+      stream: true,
       messages: messages.map(m => ({ role: m.role, content: m.content, image_paths: m.image_paths || [] }))
     })
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
-  if (!data.reply) throw new Error('Пустой ответ');
-  return data.reply;
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d.error || `HTTP ${res.status}`);
+  }
+
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let full = '';
+  let finished = false;
+  while (!finished) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const chunk = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      const line = chunk.split('\n').find(l => l.startsWith('data:'));
+      if (!line) continue;
+      const ev = JSON.parse(line.slice(5));
+      if (ev.type === 'error') throw new Error(ev.error);
+      if (ev.type === 'status') {
+        if (state.steps[state.steps.length - 1] !== ev.text) state.steps.push(ev.text);
+      } else if (ev.type === 'reasoning') {
+        state.reasoning += ev.text;
+      } else if (ev.type === 'content') {
+        if (!state.streamText) state.thinkEnd = Date.now();
+        state.streamText += ev.text;
+        full += ev.text;
+      } else if (ev.type === 'done') {
+        finished = true;
+      }
+      updatePending();
+    }
+  }
+  if (!full) throw new Error('Пустой ответ');
+  state.thinkEnd = state.thinkEnd || Date.now();
+  return full;
 }
 
 async function sendMessage() {
@@ -719,11 +873,12 @@ async function sendMessage() {
     if (e1) throw e1;
 
     const history = state.messages.slice(-30);
-    const reply = await withRetry(() => callModel(state.selectedModel, history));
+    const reply = await withRetry(() => callModelStream(state.selectedModel, history));
+    const think = thinkInfo();
 
     const { error: e3 } = await sb.from('messages').insert({ chat_id: chat.id, role: 'assistant', content: reply });
     if (e3) throw e3;
-    state.messages.push({ role: 'assistant', content: reply });
+    state.messages.push({ role: 'assistant', content: reply, think });
 
     if (chat.title === 'Новый чат') {
       const title = (text || 'Картинка').slice(0, 40);
@@ -883,19 +1038,126 @@ async function redeem(plan) {
   go('chat');
 }
 
+// ============ Настройки и свои MCP-серверы ============
+async function loadMcp() {
+  if (!sb || !state.user) return;
+  // Токен сюда не запрашиваем: клиенту он не нужен
+  const { data, error } = await sb.from('mcp_servers').select('id,name,url,enabled,created_at').order('created_at');
+  if (error) return toastErr(error);
+  state.mcpServers = data || [];
+}
+
+function mcpRowHtml(s) {
+  const t = state.mcpTest[s.id];
+  let status = '';
+  if (t?.error) status = `<div class="err">${esc(t.error)}</div>`;
+  else if (t?.tools) status = `<div class="mcp-tools">Инструменты (${t.tools.length}): ${t.tools.map(x => esc(x.name)).join(', ') || 'нет'}</div>`;
+  return `
+  <div class="mcp-row">
+    <div class="mcp-head">
+      <div>
+        <div class="mcp-name">${esc(s.name)} <span class="pill ${s.enabled ? '' : 'bad'}">${s.enabled ? 'Включён' : 'Выключен'}</span></div>
+        <div class="mcp-url">${esc(s.url)}</div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn btn-sm" data-action="mcp-test" data-id="${s.id}">Проверить</button>
+        <button class="btn btn-sm" data-action="mcp-toggle" data-id="${s.id}" data-on="${!s.enabled}">${s.enabled ? 'Выключить' : 'Включить'}</button>
+        <button class="btn btn-sm btn-danger" data-action="mcp-delete" data-id="${s.id}">Удалить</button>
+      </div>
+    </div>
+    ${status}
+  </div>`;
+}
+
+function renderSettings() {
+  $('#view').innerHTML = `
+  <div class="page">
+    <h1 class="page-title">Настройки</h1>
+    <p class="page-sub">Данные аккаунта и подключение собственных MCP-серверов.</p>
+
+    <div class="card gap">
+      <h3>Аккаунт</h3>
+      <p class="info-line">Почта: <b>${esc(state.user.email)}</b></p>
+      <p class="info-line">Тариф: <b>${PLAN_NAMES[activePlan()]}</b> ${timeLeftHtml()}</p>
+    </div>
+
+    <div class="card">
+      <h3>Свои MCP-серверы</h3>
+      <p class="muted" style="margin-bottom:18px;font-size:13.5px;line-height:1.6">
+        Подключайте только свои MCP-серверы с адресом https://. Инструменты включённых серверов становятся доступны ИИ в чатах.
+        Публичные каталоги и адреса внутренней сети здесь не работают.
+      </p>
+      <form id="mcp-form" class="form" style="max-width:520px;margin-bottom:24px">
+        <label>Название</label>
+        <input name="name" required maxlength="60" placeholder="Мой сервер">
+        <label>Адрес сервера (https://…)</label>
+        <input name="url" required placeholder="https://my-mcp.example.com/mcp">
+        <label>Токен доступа (необязательно)</label>
+        <input name="token" type="password" placeholder="Нужен, только если сервер требует авторизацию">
+        <button class="btn btn-primary" type="submit" style="align-self:flex-start">Добавить сервер</button>
+      </form>
+      ${state.mcpServers.length
+        ? state.mcpServers.map(mcpRowHtml).join('')
+        : '<p class="muted">Серверов пока нет. Добавьте первый через форму выше.</p>'}
+    </div>
+  </div>`;
+}
+
+async function addMcp(f) {
+  const name = f.name.value.trim();
+  const url = f.url.value.trim();
+  const token = f.token.value.trim();
+  if (!/^https:\/\/\S+$/i.test(url)) return toast('Адрес должен начинаться с https:// и не содержать пробелов.');
+  const { error } = await sb.from('mcp_servers').insert({ user_id: state.user.id, name, url, token: token || null });
+  if (error) return toastErr(error);
+  toast('Сервер добавлен. Нажмите «Проверить», чтобы увидеть его инструменты.');
+  await loadMcp();
+  renderSettings();
+}
+
+async function testMcp(id) {
+  state.mcpTest[id] = { tools: null };
+  renderSettings();
+  try {
+    const data = await callFn({ action: 'test', server_id: id });
+    state.mcpTest[id] = { tools: data.tools || [] };
+  } catch (ex) {
+    state.mcpTest[id] = { error: friendly(ex) === 'Что-то пошло не так. Попробуйте ещё раз.' ? ex.message : friendly(ex) };
+  }
+  renderSettings();
+}
+
+async function toggleMcp(id, on) {
+  const { error } = await sb.from('mcp_servers').update({ enabled: on }).eq('id', id);
+  if (error) return toastErr(error);
+  await loadMcp();
+  renderSettings();
+}
+
+async function deleteMcp(id) {
+  if (!confirm('Удалить этот сервер из настроек?')) return;
+  const { error } = await sb.from('mcp_servers').delete().eq('id', id);
+  if (error) return toastErr(error);
+  delete state.mcpTest[id];
+  await loadMcp();
+  renderSettings();
+}
+
 // ============ Панель администратора ============
 function renderAdmin() {
   $('#view').innerHTML = `
   <div class="page">
     <h1 class="page-title">Панель администратора</h1>
-    <p class="page-sub">Подключайте модели, задавайте им иконки и выдавайте ключи доступа.</p>
+    <p class="page-sub">Модели, пользователи, подписки и ключи доступа.</p>
     <div class="tabs">
       <button data-atab="models" class="${state.adminTab === 'models' ? 'active' : ''}">Модели</button>
+      <button data-atab="users" class="${state.adminTab === 'users' ? 'active' : ''}">Пользователи</button>
       <button data-atab="keys" class="${state.adminTab === 'keys' ? 'active' : ''}">Ключи доступа</button>
     </div>
     <div id="admin-content"></div>
   </div>`;
   if (state.adminTab === 'models') renderAdminModels();
+  else if (state.adminTab === 'users') renderAdminUsers();
   else renderAdminKeys();
 }
 
@@ -904,6 +1166,7 @@ async function renderAdminModels() {
   const box = $('#admin-content');
   if (!box) return;
   if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
+  state.adminModels = data || [];
 
   box.innerHTML = `
   <div class="admin-grid">
@@ -932,13 +1195,13 @@ async function renderAdminModels() {
       </form>
     </div>
     <div class="card title-card">
-      <h3>Модели (${data.length})</h3>
+      <h3>Модели (${state.adminModels.length})</h3>
       <input type="file" id="icon-picker" accept="image/*" class="hidden">
       <table>
         <thead><tr><th>Иконка</th><th>Название</th><th>Идентификатор</th><th>Тариф</th><th></th></tr></thead>
         <tbody>
-          ${data.map(m => `
-            <tr>
+          ${state.adminModels.map(m => `
+            <tr style="${m.enabled ? '' : 'opacity:.55'}">
               <td>
                 <div class="row" style="gap:8px;flex-wrap:nowrap">
                   ${modelIcon(m.display_name, m.icon_url, 30)}
@@ -948,7 +1211,13 @@ async function renderAdminModels() {
               <td>${esc(m.display_name)}<br><code>${esc(m.base_url)}</code></td>
               <td><code>${esc(m.model_id)}</code></td>
               <td><span class="pill">${PLAN_NAMES[m.plan]}</span></td>
-              <td><button class="btn btn-sm btn-danger" data-action="del-model" data-id="${m.id}">Удалить</button></td>
+              <td>
+                <div class="row" style="gap:6px;flex-wrap:nowrap">
+                  ${m.enabled ? '' : '<span class="pill bad">Отключена</span>'}
+                  <button class="btn btn-sm" data-action="toggle-model" data-id="${m.id}" data-on="${!m.enabled}">${m.enabled ? 'Отключить' : 'Включить'}</button>
+                  <button class="btn btn-sm btn-danger" data-action="del-model" data-id="${m.id}">Удалить</button>
+                </div>
+              </td>
             </tr>`).join('') || '<tr><td colspan="5" class="muted">Моделей пока нет. Подключите первую через форму слева.</td></tr>'}
         </tbody>
       </table>
@@ -956,49 +1225,83 @@ async function renderAdminModels() {
   </div>`;
 }
 
-async function renderAdminKeys() {
-  const { data, error } = await sb.from('plan_keys').select('*').order('created_at', { ascending: false }).limit(300);
+async function renderAdminUsers() {
+  const { data, error } = await sb.from('profiles')
+    .select('id,email,plan,plan_expires_at,admin,banned,created_at')
+    .order('created_at', { ascending: false });
   const box = $('#admin-content');
   if (!box) return;
   if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
+  state.adminUsers = data || [];
 
   box.innerHTML = `
-  <div class="admin-grid">
-    <div class="card">
-      <h3>Создать ключи</h3>
-      <form id="key-form" class="form">
-        <label>Тариф</label>
-        <select name="plan">
-          <option value="premium">Premium</option>
-          <option value="ultra">Ultra</option>
-        </select>
-        <label>Сколько ключей</label>
-        <input name="count" type="number" min="1" max="50" value="5" required>
-        <label>Срок действия, дней</label>
-        <input name="days" type="number" min="1" max="3650" value="30" required>
-        <button class="btn btn-primary" type="submit">Создать ключи</button>
-      </form>
-      ${state.newKeys.length ? `
-        <label class="muted" style="font-size:12.5px;display:block;margin:18px 0 6px">Новые ключи. Нажмите, чтобы выделить все.</label>
-        <textarea rows="8" readonly onclick="this.select()">${esc(state.newKeys.join('\n'))}</textarea>` : ''}
+  <div class="card title-card">
+    <div class="row" style="justify-content:space-between;margin-bottom:14px">
+      <h3 style="margin:0">Пользователи (${state.adminUsers.length})</h3>
+      <input id="user-search" placeholder="Поиск по почте" value="${esc(state.userSearch)}" style="width:260px">
     </div>
-    <div class="card title-card">
-      <h3>Ключи (${data.length})</h3>
-      <table>
-        <thead><tr><th>Ключ</th><th>Тариф</th><th>Срок</th><th>Статус</th><th></th></tr></thead>
-        <tbody>
-          ${data.map(k => `
-            <tr>
-              <td><code>${esc(k.code)}</code></td>
-              <td><span class="pill">${PLAN_NAMES[k.plan]}</span></td>
-              <td>${k.duration_days} дн.</td>
-              <td>${k.used_by ? 'Активирован' : 'Свободен'}</td>
-              <td>${k.used_by ? '' : `<button class="btn btn-sm btn-danger" data-action="del-key" data-code="${esc(k.code)}">Удалить</button>`}</td>
-            </tr>`).join('') || '<tr><td colspan="5" class="muted">Ключей пока нет.</td></tr>'}
-        </tbody>
-      </table>
+    <table>
+      <thead><tr><th>Почта</th><th>Тариф</th><th>Действует до</th><th>Статус</th><th></th></tr></thead>
+      <tbody id="users-body"></tbody>
+    </table>
+  </div>`;
+  drawUsersBody();
+}
+
+function drawUsersBody() {
+  const body = $('#users-body');
+  if (!body) return;
+  const q = state.userSearch.trim().toLowerCase();
+  const list = state.adminUsers.filter(u => !q || (u.email || '').toLowerCase().includes(q));
+  const now = new Date();
+  body.innerHTML = list.map(u => {
+    const expired = u.plan_expires_at && new Date(u.plan_expires_at) <= now;
+    return `
+    <tr>
+      <td>${esc(u.email)}${u.admin ? ' <span class="pill">админ</span>' : ''}</td>
+      <td><span class="pill">${PLAN_NAMES[u.plan]}</span></td>
+      <td>${u.plan_expires_at ? `${fmtDate(u.plan_expires_at)}${expired ? ' <span class="muted">(истёк)</span>' : ''}` : '—'}</td>
+      <td>${u.banned ? '<span class="pill bad">Заблокирован</span>' : 'Активен'}</td>
+      <td><button class="btn btn-sm" data-action="user-manage" data-id="${u.id}">Управлять</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="5" class="muted">Никого не нашлось</td></tr>';
+}
+
+function openUserModal(id) {
+  const u = state.adminUsers.find(x => x.id === id);
+  if (!u) return;
+  $('#modal-root').innerHTML = `
+  <div class="modal-back">
+    <div class="modal">
+      <button class="modal-x" data-action="close-auth" title="Закрыть">✕</button>
+      <h2 style="font-size:24px;word-break:break-all">${esc(u.email)}</h2>
+      <p class="sub">Тариф: ${PLAN_NAMES[u.plan]}${u.plan_expires_at ? ` · до ${fmtDate(u.plan_expires_at)}` : ''} · ${u.banned ? 'заблокирован' : 'активен'}</p>
+      <div class="form">
+        <label>Выдать подписку</label>
+        <div class="row">
+          <select id="grant-plan" style="flex:1;width:auto">
+            <option value="premium">Premium</option>
+            <option value="ultra">Ultra</option>
+          </select>
+          <input id="grant-days" type="number" min="1" max="3650" value="30" style="width:110px" title="Срок, дней">
+        </div>
+        <button class="btn btn-primary" data-action="admin-grant" data-id="${u.id}">Выдать на указанный срок</button>
+        <button class="btn" data-action="admin-revoke" data-id="${u.id}">Сбросить до Free</button>
+        <hr>
+        <label>Доступ и права</label>
+        <button class="btn ${u.banned ? '' : 'btn-danger'}" data-action="admin-ban" data-id="${u.id}" data-banned="${!u.banned}">${u.banned ? 'Разблокировать' : 'Заблокировать'}</button>
+        <button class="btn" data-action="admin-role" data-id="${u.id}" data-admin="${!u.admin}">${u.admin ? 'Забрать права администратора' : 'Сделать администратором'}</button>
+      </div>
     </div>
   </div>`;
+}
+
+async function adminCall(fn, args, okText) {
+  const { error } = await sb.rpc(fn, args);
+  if (error) return toastErr(error);
+  toast(okText);
+  closeAuth();
+  renderAdminUsers();
 }
 
 function genCode() {
@@ -1008,6 +1311,51 @@ function genCode() {
   let s = '';
   for (const n of rnd) s += chars[n % chars.length];
   return `PUP-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
+}
+
+function renderAdminKeys() {
+  sb.from('plan_keys').select('*').order('created_at', { ascending: false }).limit(300).then(({ data, error }) => {
+    const box = $('#admin-content');
+    if (!box) return;
+    if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
+    box.innerHTML = `
+    <div class="admin-grid">
+      <div class="card">
+        <h3>Создать ключи</h3>
+        <form id="key-form" class="form">
+          <label>Тариф</label>
+          <select name="plan">
+            <option value="premium">Premium</option>
+            <option value="ultra">Ultra</option>
+          </select>
+          <label>Сколько ключей</label>
+          <input name="count" type="number" min="1" max="50" value="5" required>
+          <label>Срок действия, дней</label>
+          <input name="days" type="number" min="1" max="3650" value="30" required>
+          <button class="btn btn-primary" type="submit">Создать ключи</button>
+        </form>
+        ${state.newKeys.length ? `
+          <label class="muted" style="font-size:12.5px;display:block;margin:18px 0 6px">Новые ключи. Нажмите, чтобы выделить все.</label>
+          <textarea rows="8" readonly onclick="this.select()">${esc(state.newKeys.join('\n'))}</textarea>` : ''}
+      </div>
+      <div class="card title-card">
+        <h3>Ключи (${data.length})</h3>
+        <table>
+          <thead><tr><th>Ключ</th><th>Тариф</th><th>Срок</th><th>Статус</th><th></th></tr></thead>
+          <tbody>
+            ${data.map(k => `
+              <tr>
+                <td><code>${esc(k.code)}</code></td>
+                <td><span class="pill">${PLAN_NAMES[k.plan]}</span></td>
+                <td>${k.duration_days} дн.</td>
+                <td>${k.used_by ? 'Активирован' : 'Свободен'}</td>
+                <td>${k.used_by ? '' : `<button class="btn btn-sm btn-danger" data-action="del-key" data-code="${esc(k.code)}">Удалить</button>`}</td>
+              </tr>`).join('') || '<tr><td colspan="5" class="muted">Ключей пока нет.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  });
 }
 
 async function deleteRow(table, column, value, after, question) {
@@ -1083,12 +1431,45 @@ async function onAction(action, el) {
       return go('chat');
     case 'choose-free':   return chooseFree();
     case 'redeem':        return redeem(el.dataset.plan);
-    case 'del-model':
-      return deleteRow('ai_models', 'id', el.dataset.id, renderAdminModels, 'Отключить модель? Пользователи перестанут её видеть.');
+
+    // Настройки и MCP
+    case 'mcp-test':      return testMcp(el.dataset.id);
+    case 'mcp-toggle':    return toggleMcp(el.dataset.id, el.dataset.on === 'true');
+    case 'mcp-delete':    return deleteMcp(el.dataset.id);
+
+    // Админка: модели
+    case 'toggle-model': {
+      const { error } = await sb.from('ai_models').update({ enabled: el.dataset.on === 'true' }).eq('id', el.dataset.id);
+      if (error) return toastErr(error);
+      toast(el.dataset.on === 'true' ? 'Модель включена' : 'Модель отключена');
+      await loadModels();
+      return renderAdminModels();
+    }
     case 'set-icon':
       iconTargetId = el.dataset.id;
       $('#icon-picker')?.click();
       return;
+    case 'del-model':
+      return deleteRow('ai_models', 'id', el.dataset.id, renderAdminModels, 'Удалить модель полностью? Пользователи перестанут её видеть.');
+
+    // Админка: пользователи
+    case 'user-manage':   return openUserModal(el.dataset.id);
+    case 'admin-grant': {
+      const plan = $('#grant-plan').value;
+      const days = parseInt($('#grant-days').value, 10) || 30;
+      return adminCall('admin_set_subscription', { p_user: el.dataset.id, p_plan: plan, p_days: days },
+        `Подписка ${PLAN_NAMES[plan]} выдана на ${days} дн.`);
+    }
+    case 'admin-revoke':
+      return adminCall('admin_set_subscription', { p_user: el.dataset.id, p_plan: 'free', p_days: 0 }, 'Пользователь переведён на Free');
+    case 'admin-ban':
+      return adminCall('admin_set_ban', { p_user: el.dataset.id, p_banned: el.dataset.banned === 'true' },
+        el.dataset.banned === 'true' ? 'Пользователь заблокирован' : 'Пользователь разблокирован');
+    case 'admin-role':
+      return adminCall('admin_set_admin', { p_user: el.dataset.id, p_admin: el.dataset.admin === 'true' },
+        el.dataset.admin === 'true' ? 'Права администратора выданы' : 'Права администратора сняты');
+
+    // Админка: ключи
     case 'del-key':
       return deleteRow('plan_keys', 'code', el.dataset.code, renderAdminKeys, 'Удалить ключ? Его нельзя будет использовать.');
   }
@@ -1099,6 +1480,7 @@ document.addEventListener('submit', async (e) => {
   const f = e.target;
 
   if (f.id === 'auth-form') return handleAuth(f);
+  if (f.id === 'mcp-form') return addMcp(f);
 
   if (f.id === 'model-form') {
     const raw = Object.fromEntries(new FormData(f));
@@ -1108,7 +1490,8 @@ document.addEventListener('submit', async (e) => {
       model_id: raw.model_id.trim(),
       api_key: raw.api_key.trim(),
       plan: raw.plan,
-      icon_url: raw.icon_url.trim() || null
+      icon_url: raw.icon_url.trim() || null,
+      enabled: true
     };
     const file = f.icon_file.files[0];
     if (file) {
@@ -1160,6 +1543,17 @@ document.addEventListener('change', async (e) => {
   }
 });
 
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'user-search') {
+    state.userSearch = e.target.value;
+    return drawUsersBody();
+  }
+  if (e.target.id === 'input') {
+    e.target.style.height = 'auto';
+    e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
+  }
+});
+
 document.addEventListener('paste', (e) => {
   if (e.target.id !== 'input') return;
   const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
@@ -1176,19 +1570,12 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-document.addEventListener('input', (e) => {
-  if (e.target.id === 'input') {
-    e.target.style.height = 'auto';
-    e.target.style.height = Math.min(e.target.scrollHeight, 200) + 'px';
-  }
-});
-
 // ============ Старт ============
 (async function init() {
   renderShell();
   if (configured) {
     const ok = await loadProfile();
-    if (ok) await Promise.all([loadModels(), loadChats()]);
+    if (ok) await Promise.all([loadModels(), loadChats(), loadMcp()]);
   }
   go('chat');
 })();
