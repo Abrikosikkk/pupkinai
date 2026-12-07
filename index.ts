@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // Прокси между браузером и моделью. Ключи провайдера никогда не уходят в браузер.
 // Без MCP-серверов ответ стримится. С MCP модель получает инструменты включённых серверов,
 // вызовы инструментов идут через MCP и показываются в блоке «Думает».
+// Поддерживаются продолжение после ошибки (body.resume) и остановка (отмена потока).
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -131,11 +132,12 @@ async function loadMcpTools(servers: any[], send: (o: unknown) => void) {
 
 // ---------- Модель ----------
 
-async function providerFetch(model: any, body: Record<string, unknown>) {
+async function providerFetch(model: any, body: Record<string, unknown>, signal?: AbortSignal) {
   return await fetch(`${String(model.base_url).replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${model.api_key}` },
     body: JSON.stringify({ model: model.model_id, ...body }),
+    signal,
   });
 }
 
@@ -147,9 +149,9 @@ async function providerError(res: Response) {
 }
 
 // Обычный стриминг без инструментов
-async function streamPlain(model: any, out: any[], send: (o: unknown) => void) {
+async function streamPlain(model: any, convo: any[], send: (o: unknown) => void, signal: AbortSignal) {
   send({ type: 'status', text: 'Отправляю запрос модели…' });
-  const res = await providerFetch(model, { messages: out, stream: true });
+  const res = await providerFetch(model, { messages: convo, stream: true }, signal);
   if (!res.ok || !res.body) throw await providerError(res);
 
   send({ type: 'status', text: 'Модель думает…' });
@@ -184,11 +186,11 @@ async function streamPlain(model: any, out: any[], send: (o: unknown) => void) {
   if (!gotContent) throw new Error('Пустой ответ от модели');
 }
 
-// Цикл с инструментами: модель вызывает MCP-инструменты, пока не даст ответ
-async function runWithTools(model: any, out: any[], servers: any[], send: (o: unknown) => void) {
+// Цикл с инструментами: модель вызывает MCP-инструменты, пока не даст ответ.
+// После каждого раунда отправляем клиенту сообщения раунда (resume), чтобы при ошибке продолжить с них.
+async function runWithTools(model: any, convo: any[], servers: any[], send: (o: unknown) => void, signal: AbortSignal) {
   send({ type: 'status', text: 'Подключаю MCP-серверы…' });
   const { tools, toolMap } = await loadMcpTools(servers, send);
-  const convo: any[] = [...out];
 
   for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
     send({ type: 'status', text: 'Модель думает…' });
@@ -196,7 +198,7 @@ async function runWithTools(model: any, out: any[], servers: any[], send: (o: un
       messages: convo,
       stream: false,
       tools: tools.length ? tools : undefined,
-    });
+    }, signal);
     if (!res.ok) throw await providerError(res);
     const data: any = await res.json();
     const msg = data?.choices?.[0]?.message;
@@ -206,7 +208,11 @@ async function runWithTools(model: any, out: any[], servers: any[], send: (o: un
     if (reasoning) send({ type: 'reasoning', text: reasoning });
 
     if (msg.tool_calls?.length) {
-      convo.push({ role: 'assistant', content: msg.content ?? null, tool_calls: msg.tool_calls });
+      const roundMsgs: any[] = [];
+      const assistantMsg = { role: 'assistant', content: msg.content ?? null, tool_calls: msg.tool_calls };
+      convo.push(assistantMsg);
+      roundMsgs.push(assistantMsg);
+
       for (const tc of msg.tool_calls) {
         const entry = toolMap.get(tc.function?.name);
         let result: string;
@@ -225,8 +231,11 @@ async function runWithTools(model: any, out: any[], servers: any[], send: (o: un
             send({ type: 'status', text: `«${entry.toolName}» не ответил` });
           }
         }
-        convo.push({ role: 'tool', tool_call_id: tc.id, content: String(result).slice(0, 20000) });
+        const toolMsg = { role: 'tool', tool_call_id: tc.id, content: String(result).slice(0, 20000) };
+        convo.push(toolMsg);
+        roundMsgs.push(toolMsg);
       }
+      send({ type: 'resume', messages: roundMsgs });
       continue;
     }
 
@@ -322,23 +331,43 @@ Deno.serve(async (req) => {
   const mcpServers: any[] = servers || [];
 
   const msgs: any[] = Array.isArray(body.messages) ? body.messages : [];
+  // То, что уже получилось в этом ответе до ошибки (сообщения инструментов и частичный текст)
+  const resumeIn: any[] = Array.isArray(body.resume)
+    ? body.resume.filter((m: any) => m && (m.role === 'assistant' || m.role === 'tool'))
+    : [];
+
+  const ac = new AbortController();
 
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (o: unknown) => controller.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
+      const send = (o: unknown) => {
+        try { controller.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`)); } catch { /* клиент уже ушёл */ }
+      };
       try {
         const out = await buildMessages(supabase, msgs, (text) => send({ type: 'status', text }));
+        const convo: any[] = [...out, ...resumeIn];
+
+        // Если ответ уже начался, просим модель продолжить, а не начинать заново
+        const last = resumeIn[resumeIn.length - 1];
+        if (last && last.role === 'assistant' && typeof last.content === 'string' && last.content && !last.tool_calls) {
+          convo.push({ role: 'user', content: 'Продолжи ответ с того места, где остановился, не повторяя уже написанное.' });
+        }
+
         if (mcpServers.length) {
-          await runWithTools(model, out, mcpServers, send);
+          await runWithTools(model, convo, mcpServers, send, ac.signal);
         } else {
-          await streamPlain(model, out, send);
+          await streamPlain(model, convo, send, ac.signal);
         }
         send({ type: 'done' });
       } catch (e) {
         send({ type: 'error', error: (e as Error).message });
       } finally {
-        controller.close();
+        try { controller.close(); } catch { /* уже закрыт */ }
       }
+    },
+    cancel() {
+      // Пользователь нажал «Остановить» и закрыл соединение: останавливаем запрос к модели
+      ac.abort();
     },
   });
 

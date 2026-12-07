@@ -146,6 +146,8 @@ input:focus,select:focus{border-color:#9b9990}
 .model-opt small{margin-left:auto;color:var(--muted);font-size:12px}
 .send-btn{width:36px;height:36px;border-radius:50%;border:none;background:#e6e4dd;color:#4d4b45;font-size:18px;display:grid;place-items:center;flex:none}
 .send-btn:hover{background:#dad8d0}
+.send-btn.stop{background:var(--dark);color:#fff;font-size:13px}
+.send-btn.stop:hover{background:#2e302b}
 
 /* ---------- Страницы ---------- */
 .page{padding:36px 40px;overflow-y:auto;flex:1;min-height:0;max-width:1100px;width:100%;margin:0 auto}
@@ -267,6 +269,7 @@ const state = {
   models: [], selectedModel: null,
   pending: false, status: '',
   steps: [], reasoning: '', streamText: '', thinkStart: 0, thinkEnd: 0,
+  ctrl: null, resume: [], stopped: false,
   pendingImages: [],   // картинки, которые ещё не отправлены: { blob, url }
   imageUrls: {},       // путь картинки в хранилище -> ссылка для показа
   mcpServers: [],      // свои MCP-серверы пользователя
@@ -438,6 +441,34 @@ function thinkInfo() {
   return { secs: thinkSecs(), text: thinkText() };
 }
 
+// Кнопка справа внизу: «отправить» или «остановить»
+function syncSendBtn() {
+  const b = document.querySelector('.send-btn');
+  if (!b) return;
+  if (state.pending) {
+    b.dataset.action = 'stop';
+    b.title = 'Остановить';
+    b.classList.add('stop');
+    b.textContent = '■';
+  } else {
+    b.dataset.action = 'send';
+    b.title = 'Отправить';
+    b.classList.remove('stop');
+    b.textContent = '↑';
+  }
+}
+
+// Остановили ответ: сохраняем то, что уже успело прийти
+async function saveStopped(chat) {
+  const partial = state.streamText;
+  if (!partial.trim()) return toast('Ответ остановлен');
+  const think = thinkInfo();
+  state.messages.push({ role: 'assistant', content: partial, think });
+  const { error } = await sb.from('messages').insert({ chat_id: chat.id, role: 'assistant', content: partial });
+  if (error) toastErr(error);
+  toast('Ответ остановлен');
+}
+
 function thinkBlockHtml(t) {
   if (!t?.text) return '';
   return `<details class="think"><summary>Подумал ${t.secs} с</summary><div class="think-body">${esc(t.text)}</div></details>`;
@@ -447,10 +478,12 @@ function thinkBlockHtml(t) {
 async function withRetry(fn, retries = RETRIES) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    if (state.stopped) throw new DOMException('Остановлено', 'AbortError');
     try {
       return await fn();
     } catch (e) {
       lastErr = e;
+      if (state.stopped || e.name === 'AbortError') throw e;
       if (attempt < retries) {
         state.status = `Не получилось ответить, пробуем снова (${attempt + 1} из ${retries})…`;
         state.steps.push(state.status);
@@ -652,6 +685,7 @@ function renderChat() {
   renderModelPicker();
   renderAttachments();
   renderMessages();
+  syncSendBtn();
 }
 
 function renderModelPicker() {
@@ -774,11 +808,19 @@ async function callFn(body) {
 }
 
 // Потоковый ответ модели: статусы, рассуждения и текст приходят по мере работы
+// Что уже получено в этом ответе: сообщения инструментов и частичный текст.
+// Отправляется серверу, чтобы при ошибке продолжить с этого места.
+function resumePayload() {
+  const extra = state.resume.map(m => ({ ...m }));
+  if (state.streamText) extra.push({ role: 'assistant', content: state.streamText });
+  return extra;
+}
+
 async function callModelStream(modelUuid, messages) {
-  Object.assign(state, {
-    steps: ['Отправляю запрос модели…'], reasoning: '', streamText: '',
-    thinkStart: Date.now(), thinkEnd: 0
-  });
+  const ctrl = new AbortController();
+  state.ctrl = ctrl;
+  const stepText = state.streamText || state.resume.length ? 'Продолжаю с места, где остановилось…' : 'Отправляю запрос модели…';
+  if (state.steps[state.steps.length - 1] !== stepText) state.steps.push(stepText);
   updatePending();
 
   const { data: { session } } = await sb.auth.getSession();
@@ -790,9 +832,11 @@ async function callModelStream(modelUuid, messages) {
       'apikey': SUPABASE_ANON_KEY,
       'Authorization': `Bearer ${session.access_token}`
     },
+    signal: ctrl.signal,
     body: JSON.stringify({
       model_uuid: modelUuid,
       stream: true,
+      resume: resumePayload(),
       messages: messages.map(m => ({ role: m.role, content: m.content, image_paths: m.image_paths || [] }))
     })
   });
@@ -820,6 +864,8 @@ async function callModelStream(modelUuid, messages) {
       if (ev.type === 'error') throw new Error(ev.error);
       if (ev.type === 'status') {
         if (state.steps[state.steps.length - 1] !== ev.text) state.steps.push(ev.text);
+      } else if (ev.type === 'resume') {
+        state.resume.push(...ev.messages);
       } else if (ev.type === 'reasoning') {
         state.reasoning += ev.text;
       } else if (ev.type === 'content') {
@@ -832,9 +878,9 @@ async function callModelStream(modelUuid, messages) {
       updatePending();
     }
   }
-  if (!full) throw new Error('Пустой ответ');
+  if (!state.streamText) throw new Error('Пустой ответ');
   state.thinkEnd = state.thinkEnd || Date.now();
-  return full;
+  return state.streamText;
 }
 
 async function sendMessage() {
@@ -863,6 +909,14 @@ async function sendMessage() {
   renderAttachments();
   state.messages.push(userMsg);
   state.pending = true;
+  state.stopped = false;
+  state.resume = [];
+  state.streamText = '';
+  state.reasoning = '';
+  state.steps = ['Отправляю запрос модели…'];
+  state.thinkStart = Date.now();
+  state.thinkEnd = 0;
+  syncSendBtn();
   renderMessages();
 
   try {
@@ -890,11 +944,18 @@ async function sendMessage() {
       renderTop();
     }
   } catch (ex) {
-    toastErr(ex);
+    if (state.stopped || ex?.name === 'AbortError') {
+      await saveStopped(chat);
+    } else {
+      toastErr(ex);
+    }
   } finally {
     state.pending = false;
     state.status = '';
+    state.ctrl = null;
+    state.resume = [];
     renderMessages();
+    syncSendBtn();
   }
 }
 
@@ -1407,6 +1468,10 @@ async function onAction(action, el) {
       return;
     case 'del-chat':      return deleteChat(el.dataset.id);
     case 'send':          return sendMessage();
+    case 'stop':
+      state.stopped = true;
+      state.ctrl?.abort();
+      return;
     case 'attach':
       if (!state.user) return openAuth('login');
       $('#img-input')?.click();
