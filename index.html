@@ -310,7 +310,9 @@ function friendly(err) {
     [/vision|multimodal|image|картин/i, 'Эта модель не умеет смотреть картинки. Выберите другую модель.'],
   ];
   for (const [re, text] of rules) if (re.test(m)) return text;
-  return 'Что-то пошло не так. Попробуйте ещё раз.';
+  return m && m !== '[object Object]'
+    ? 'Что-то пошло не так: ' + m
+    : 'Что-то пошло не так. Попробуйте ещё раз.';
 }
 const toastErr = (e) => toast(friendly(e));
 
