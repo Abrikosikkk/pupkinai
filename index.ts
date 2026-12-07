@@ -345,7 +345,11 @@ Deno.serve(async (req) => {
       };
       try {
         const out = await buildMessages(supabase, msgs, (text) => send({ type: 'status', text }));
-        const convo: any[] = [...out, ...resumeIn];
+        // Системный промпт модели (задаёт администратор) идёт первым и пользователь его не видит
+        const sys = model.system_prompt
+          ? [{ role: 'system', content: String(model.system_prompt) }]
+          : [];
+        const convo: any[] = [...sys, ...out, ...resumeIn];
 
         // Если ответ уже начался, просим модель продолжить, а не начинать заново
         const last = resumeIn[resumeIn.length - 1];
