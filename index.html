@@ -1229,8 +1229,8 @@ async function renderAdminModels() {
 
 async function renderAdminUsers() {
   const { data, error } = await sb.from('profiles')
-    .select('id,email,plan,plan_expires_at,admin,banned,created_at')
-    .order('created_at', { ascending: false });
+    .select('id,email,plan,plan_expires_at,admin,banned')
+    .order('email', { ascending: true });
   const box = $('#admin-content');
   if (!box) return;
   if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
