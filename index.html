@@ -475,24 +475,20 @@ function thinkBlockHtml(t) {
 }
 
 // ============ Повтор запроса (до 5 раз) ============
-async function withRetry(fn, retries = RETRIES) {
-  let lastErr;
-  for (let attempt = 0; attempt <= retries; attempt++) {
+// Повторяет запрос, пока не получится или пока пользователь не нажмёт «Остановить»
+async function withRetry(fn) {
+  for (let attempt = 0; ; attempt++) {
     if (state.stopped) throw new DOMException('Остановлено', 'AbortError');
     try {
       return await fn();
     } catch (e) {
-      lastErr = e;
       if (state.stopped || e.name === 'AbortError') throw e;
-      if (attempt < retries) {
-        state.status = `Не получилось ответить, пробуем снова (${attempt + 1} из ${retries})…`;
-        state.steps.push(state.status);
-        updatePending();
-        await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
-      }
+      state.status = `Ошибка: ${friendly(e)} Пробую снова (попытка ${attempt + 2})…`;
+      state.steps.push(state.status);
+      updatePending();
+      await new Promise((r) => setTimeout(r, Math.min(1000 * (attempt + 1), 15000)));
     }
   }
-  throw lastErr;
 }
 
 // ============ Каркас и маршрутизация ============
