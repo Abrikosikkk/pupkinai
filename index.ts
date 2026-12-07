@@ -1,8 +1,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 // Прокси между браузером и моделью. Ключи провайдера никогда не уходят в браузер.
-// Ответ модели стримится: статусы, рассуждения (если провайдер их отдаёт) и текст.
-// Также проверяет пользовательские MCP-серверы (action: 'test').
+// Без MCP-серверов ответ стримится. С MCP модель получает инструменты включённых серверов,
+// вызовы инструментов идут через MCP и показываются в блоке «Думает».
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -11,6 +11,7 @@ const CORS = {
 };
 const IMAGE_WINDOW = 4;     // картинки отправляем только в последних N сообщениях
 const MAX_IMAGES_PER_MSG = 4;
+const MAX_TOOL_ROUNDS = 6;  // сколько раз модель может вызвать инструменты за один ответ
 const enc = new TextEncoder();
 
 const json = (body: unknown, status = 200) =>
@@ -27,13 +28,18 @@ function toBase64(bytes: Uint8Array): string {
 
 // ---------- MCP ----------
 
+let rpcId = 0;
+const nextId = () => ++rpcId;
+
+type McpConn = { name: string; url: string; token: string | null; sessionId: string | null };
+
 function validateMcpUrl(raw: string) {
   let u: URL;
-  try { u = new URL(raw); } catch { throw new Error('Некорректный адрес сервера'); }
-  if (u.protocol !== 'https:') throw new Error('Нужен адрес, который начинается с https://');
+  try { u = new URL(raw); } catch { throw new Error('некорректный адрес сервера'); }
+  if (u.protocol !== 'https:') throw new Error('нужен адрес, который начинается с https://');
   const h = u.hostname;
   if (h === 'localhost' || h.endsWith('.local') || h.includes(':') || /^[\d.]+$/.test(h)) {
-    throw new Error('Этот адрес нельзя использовать');
+    throw new Error('этот адрес нельзя использовать');
   }
 }
 
@@ -48,7 +54,7 @@ async function mcpPost(url: string, token: string | null, sessionId: string | nu
     method: 'POST',
     headers,
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(20000),
   });
 }
 
@@ -73,22 +79,163 @@ async function readRpc(res: Response, id: number) {
   return hit.result;
 }
 
-async function listMcpTools(url: string, token: string | null) {
-  validateMcpUrl(url);
-  const init = await mcpPost(url, token, null, {
-    jsonrpc: '2.0', id: 1, method: 'initialize',
+async function mcpConnect(conn: McpConn) {
+  validateMcpUrl(conn.url);
+  const id = nextId();
+  const init = await mcpPost(conn.url, conn.token, null, {
+    jsonrpc: '2.0', id, method: 'initialize',
     params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'pupkin-ai', version: '1.0' } },
   });
-  const sessionId = init.headers.get('Mcp-Session-Id');
-  await readRpc(init, 1);
-
+  conn.sessionId = init.headers.get('Mcp-Session-Id');
+  await readRpc(init, id);
   // Уведомление о готовности: ответа с телом обычно нет
-  const note = await mcpPost(url, token, sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' });
+  const note = await mcpPost(conn.url, conn.token, conn.sessionId, { jsonrpc: '2.0', method: 'notifications/initialized' });
   await note.body?.cancel();
+}
 
-  const list = await mcpPost(url, token, sessionId, { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
-  const result = await readRpc(list, 2);
-  return (result?.tools || []).map((t: any) => ({ name: t.name, description: t.description || '' }));
+async function mcpCall(conn: McpConn, method: string, params: unknown) {
+  const id = nextId();
+  const res = await mcpPost(conn.url, conn.token, conn.sessionId, { jsonrpc: '2.0', id, method, params });
+  return await readRpc(res, id);
+}
+
+// Загружает инструменты всех включённых серверов и готовит их для модели
+async function loadMcpTools(servers: any[], send: (o: unknown) => void) {
+  const tools: any[] = [];
+  const toolMap = new Map<string, { conn: McpConn; toolName: string }>();
+  for (const s of servers) {
+    const conn: McpConn = { name: s.name, url: s.url, token: s.token || null, sessionId: null };
+    try {
+      await mcpConnect(conn);
+      const list = await mcpCall(conn, 'tools/list', {});
+      const items: any[] = list?.tools || [];
+      for (const t of items) {
+        const fname = `t${tools.length}_${String(t.name).replace(/[^a-zA-Z0-9_-]/g, '_')}`.slice(0, 64);
+        toolMap.set(fname, { conn, toolName: t.name });
+        tools.push({
+          type: 'function',
+          function: {
+            name: fname,
+            description: t.description || '',
+            parameters: t.inputSchema || { type: 'object', properties: {} },
+          },
+        });
+      }
+      send({ type: 'status', text: `Сервер «${s.name}»: инструментов ${items.length}` });
+    } catch (e) {
+      send({ type: 'status', text: `Сервер «${s.name}» не ответил: ${(e as Error).message}` });
+    }
+  }
+  return { tools, toolMap };
+}
+
+// ---------- Модель ----------
+
+async function providerFetch(model: any, body: Record<string, unknown>) {
+  return await fetch(`${String(model.base_url).replace(/\/$/, '')}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${model.api_key}` },
+    body: JSON.stringify({ model: model.model_id, ...body }),
+  });
+}
+
+async function providerError(res: Response) {
+  const t = await res.text();
+  let detail = t.slice(0, 200);
+  try { detail = JSON.parse(t)?.error?.message || detail; } catch { /* оставляем как есть */ }
+  return new Error(`HTTP ${res.status}: ${detail}`);
+}
+
+// Обычный стриминг без инструментов
+async function streamPlain(model: any, out: any[], send: (o: unknown) => void) {
+  send({ type: 'status', text: 'Отправляю запрос модели…' });
+  const res = await providerFetch(model, { messages: out, stream: true });
+  if (!res.ok || !res.body) throw await providerError(res);
+
+  send({ type: 'status', text: 'Модель думает…' });
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  let gotContent = false;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let idx: number;
+    while ((idx = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, idx).trim();
+      buf = buf.slice(idx + 1);
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      let d: any;
+      try { d = JSON.parse(payload); } catch { continue; }
+      const delta = d.choices?.[0]?.delta || {};
+      // Разные провайдеры называют рассуждения по-разному
+      const reasoning = delta.reasoning_content ?? delta.reasoning;
+      if (reasoning) send({ type: 'reasoning', text: reasoning });
+      if (delta.content) {
+        gotContent = true;
+        send({ type: 'content', text: delta.content });
+      }
+    }
+  }
+  if (!gotContent) throw new Error('Пустой ответ от модели');
+}
+
+// Цикл с инструментами: модель вызывает MCP-инструменты, пока не даст ответ
+async function runWithTools(model: any, out: any[], servers: any[], send: (o: unknown) => void) {
+  send({ type: 'status', text: 'Подключаю MCP-серверы…' });
+  const { tools, toolMap } = await loadMcpTools(servers, send);
+  const convo: any[] = [...out];
+
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    send({ type: 'status', text: 'Модель думает…' });
+    const res = await providerFetch(model, {
+      messages: convo,
+      stream: false,
+      tools: tools.length ? tools : undefined,
+    });
+    if (!res.ok) throw await providerError(res);
+    const data: any = await res.json();
+    const msg = data?.choices?.[0]?.message;
+    if (!msg) throw new Error('Пустой ответ от модели');
+
+    const reasoning = msg.reasoning_content ?? msg.reasoning;
+    if (reasoning) send({ type: 'reasoning', text: reasoning });
+
+    if (msg.tool_calls?.length) {
+      convo.push({ role: 'assistant', content: msg.content ?? null, tool_calls: msg.tool_calls });
+      for (const tc of msg.tool_calls) {
+        const entry = toolMap.get(tc.function?.name);
+        let result: string;
+        if (!entry) {
+          result = 'Инструмент не найден';
+        } else {
+          send({ type: 'status', text: `Вызываю «${entry.toolName}»…` });
+          try {
+            const args = tc.function?.arguments ? JSON.parse(tc.function.arguments) : {};
+            const r = await mcpCall(entry.conn, 'tools/call', { name: entry.toolName, arguments: args });
+            const text = (r?.content || []).filter((c: any) => c.type === 'text').map((c: any) => c.text).join('\n');
+            result = (r?.isError ? 'Ошибка инструмента: ' : '') + (text || JSON.stringify(r));
+            send({ type: 'status', text: `Ответ от «${entry.toolName}» получен` });
+          } catch (e) {
+            result = `Ошибка: ${(e as Error).message}`;
+            send({ type: 'status', text: `«${entry.toolName}» не ответил` });
+          }
+        }
+        convo.push({ role: 'tool', tool_call_id: tc.id, content: String(result).slice(0, 20000) });
+      }
+      continue;
+    }
+
+    const text = msg.content || '';
+    if (!text) throw new Error('Пустой ответ от модели');
+    send({ type: 'content', text });
+    return;
+  }
+  throw new Error('Модель слишком долго вызывала инструменты');
 }
 
 // ---------- Сообщения для модели ----------
@@ -153,7 +300,10 @@ Deno.serve(async (req) => {
       .from('mcp_servers').select('url, token').eq('id', body.server_id).single();
     if (error || !srv) return json({ error: 'Сервер не найден' }, 404);
     try {
-      const tools = await listMcpTools(srv.url, srv.token);
+      const conn: McpConn = { name: 'test', url: srv.url, token: srv.token || null, sessionId: null };
+      await mcpConnect(conn);
+      const list = await mcpCall(conn, 'tools/list', {});
+      const tools = (list?.tools || []).map((t: any) => ({ name: t.name, description: t.description || '' }));
       return json({ tools });
     } catch (e) {
       return json({ error: `Не получилось подключиться к серверу: ${(e as Error).message}` }, 200);
@@ -166,6 +316,11 @@ Deno.serve(async (req) => {
   const model = Array.isArray(cred) ? cred[0] : cred;
   if (!model) return json({ error: 'Модель не найдена' }, 404);
 
+  // Включённые MCP-серверы пользователя (RLS отдаёт только свои)
+  const { data: servers } = await supabase
+    .from('mcp_servers').select('name, url, token').eq('enabled', true);
+  const mcpServers: any[] = servers || [];
+
   const msgs: any[] = Array.isArray(body.messages) ? body.messages : [];
 
   const stream = new ReadableStream({
@@ -173,51 +328,11 @@ Deno.serve(async (req) => {
       const send = (o: unknown) => controller.enqueue(enc.encode(`data: ${JSON.stringify(o)}\n\n`));
       try {
         const out = await buildMessages(supabase, msgs, (text) => send({ type: 'status', text }));
-
-        send({ type: 'status', text: 'Отправляю запрос модели…' });
-        const res = await fetch(`${String(model.base_url).replace(/\/$/, '')}/chat/completions`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${model.api_key}` },
-          body: JSON.stringify({ model: model.model_id, messages: out, stream: true }),
-        });
-        if (!res.ok || !res.body) {
-          const t = await res.text();
-          let detail = t.slice(0, 200);
-          try { detail = JSON.parse(t)?.error?.message || detail; } catch { /* оставляем как есть */ }
-          throw new Error(`HTTP ${res.status}: ${detail}`);
+        if (mcpServers.length) {
+          await runWithTools(model, out, mcpServers, send);
+        } else {
+          await streamPlain(model, out, send);
         }
-
-        send({ type: 'status', text: 'Модель думает…' });
-        const reader = res.body.getReader();
-        const dec = new TextDecoder();
-        let buf = '';
-        let gotContent = false;
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          let idx: number;
-          while ((idx = buf.indexOf('\n')) >= 0) {
-            const line = buf.slice(0, idx).trim();
-            buf = buf.slice(idx + 1);
-            if (!line.startsWith('data:')) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === '[DONE]') continue;
-            let d: any;
-            try { d = JSON.parse(payload); } catch { continue; }
-            const delta = d.choices?.[0]?.delta || {};
-            // Разные провайдеры называют рассуждения по-разному
-            const reasoning = delta.reasoning_content ?? delta.reasoning;
-            if (reasoning) send({ type: 'reasoning', text: reasoning });
-            if (delta.content) {
-              gotContent = true;
-              send({ type: 'content', text: delta.content });
-            }
-          }
-        }
-
-        if (!gotContent) throw new Error('Пустой ответ от модели');
         send({ type: 'done' });
       } catch (e) {
         send({ type: 'error', error: (e as Error).message });
