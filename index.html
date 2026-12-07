@@ -89,16 +89,19 @@ input:focus,select:focus{border-color:#9b9990}
 #chat{flex:1;min-height:0;display:flex;flex-direction:column}
 #messages{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
 #chat.is-empty #messages{justify-content:center}
-.msg-wrap{max-width:760px;width:100%;margin:0 auto;padding:28px 24px 8px}
+.msg-wrap{max-width:760px;width:100%;margin:0 auto;padding:28px 24px 12px}
 .msg{margin-bottom:18px;display:flex}
 .msg.user{justify-content:flex-end}
 .msg .body{line-height:1.7;white-space:pre-wrap;word-wrap:break-word;max-width:85%;font-size:15px}
 .msg.user .body{background:#efeee8;border-radius:16px;padding:10px 15px}
 .msg.assistant .body{width:100%}
+.msg-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.msg-img{max-width:280px;max-height:260px;border-radius:12px;border:1px solid var(--line);object-fit:cover;display:block}
 .typing{color:var(--muted);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.4}}
 .code{background:#f0efea;padding:12px;border-radius:10px;overflow-x:auto;margin:8px 0;white-space:pre;font-size:13px}
-.sticky-slot{position:sticky;bottom:0;background:linear-gradient(to top,var(--bg) 78%,rgba(251,250,247,0));padding:10px 24px 20px}
+#bottom{flex:none;padding:8px 24px 20px;background:linear-gradient(to top,var(--bg) 80%,rgba(251,250,247,0))}
+#bottom.hidden{display:none}
 
 .hero{max-width:760px;width:100%;margin:0 auto;padding:0 24px}
 .hero h1{text-align:center;font-size:58px;letter-spacing:-1.2px;line-height:1.1;margin-bottom:30px}
@@ -118,15 +121,23 @@ input:focus,select:focus{border-color:#9b9990}
 .composer textarea{border:none;background:none;padding:4px 0;resize:none;min-height:52px;max-height:200px;font-size:15px;outline:none;border-radius:0}
 .composer textarea::placeholder{color:#9b9990}
 .composer-foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
-.model-wrap{position:relative}
-.model-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);background:#f8f7f3;border-radius:10px;font-size:13px;font-weight:600}
+.foot-left{display:flex;align-items:center;gap:8px;min-width:0}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#f8f7f3;display:grid;place-items:center;color:var(--muted);flex:none}
+.icon-btn:hover{background:#f1f0eb;color:var(--ink)}
+.attach-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.attach{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.attach img{width:100%;height:100%;object-fit:cover;display:block}
+.attach button{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:11px;display:grid;place-items:center}
+.model-wrap{position:relative;min-width:0}
+.model-btn{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--line);background:#f8f7f3;border-radius:10px;font-size:13px;font-weight:600;max-width:260px}
+.model-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .model-btn:hover{background:#f1f0eb}
 .model-menu{display:none;position:absolute;bottom:calc(100% + 8px);left:0;min-width:300px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.12);padding:6px;z-index:20;max-height:360px;overflow-y:auto}
 .model-wrap.open .model-menu{display:block}
 .model-opt{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:none;background:none;border-radius:10px;text-align:left;font-size:14px}
 .model-opt:hover,.model-opt.sel{background:#f3f2ed}
 .model-opt small{margin-left:auto;color:var(--muted);font-size:12px}
-.send-btn{width:36px;height:36px;border-radius:50%;border:none;background:#e6e4dd;color:#4d4b45;font-size:18px;display:grid;place-items:center}
+.send-btn{width:36px;height:36px;border-radius:50%;border:none;background:#e6e4dd;color:#4d4b45;font-size:18px;display:grid;place-items:center;flex:none}
 .send-btn:hover{background:#dad8d0}
 
 /* ---------- Страницы ---------- */
@@ -158,7 +169,8 @@ td code{font-size:12px;color:var(--muted);word-break:break-all}
 /* ---------- Модалка входа ---------- */
 .modal-back{position:fixed;inset:0;background:rgba(30,28,24,.25);backdrop-filter:blur(3px);display:grid;place-items:center;z-index:50;padding:20px}
 .modal{background:#fff;border-radius:22px;padding:30px;width:100%;max-width:400px;position:relative;box-shadow:0 30px 80px rgba(0,0,0,.2)}
-.modal h2{font-size:30px;margin:16px 0 18px;letter-spacing:-.5px}
+.modal h2{font-size:30px;margin:16px 0 6px;letter-spacing:-.5px}
+.modal .sub{color:var(--muted);font-size:14px;margin-bottom:18px}
 .modal-x{position:absolute;top:14px;right:16px;border:none;background:none;font-size:16px;color:var(--muted)}
 .modal-logo{display:flex;align-items:center;gap:8px;font-family:Newsreader,Georgia,serif;font-size:21px;font-weight:600}
 
@@ -180,7 +192,7 @@ td code{font-size:12px;color:var(--muted);word-break:break-all}
 </style>
 </head>
 <body>
-<div id="config-warn" class="config-warn hidden">Укажите SUPABASE_URL и SUPABASE_ANON_KEY в начале скрипта (index.html)</div>
+<div id="config-warn" class="config-warn hidden">Сайт не подключён к базе данных: укажите SUPABASE_URL и SUPABASE_ANON_KEY в начале index.html.</div>
 <div id="app"></div>
 <div id="modal-root"></div>
 <div id="toast" class="toast hidden"></div>
@@ -192,9 +204,11 @@ const SUPABASE_ANON_KEY = 'sb_publishable_tW878NL20rfUCTeh0uTnTQ_lPd2eOS9';
 // ============================================
 
 const PLAN_NAMES = { none: 'Не выбран', free: 'Free', premium: 'Premium', ultra: 'Ultra' };
-const VIEW_TITLES = { chat: 'Чат', models: 'Модели', plans: 'Подписка', admin: 'Админка' };
+const VIEW_TITLES = { chat: 'Чат', models: 'Модели', plans: 'Подписка', admin: 'Панель администратора' };
+const MAX_IMAGES = 4;
+const RETRIES = 5;
 
-// Иконки по умолчанию (грузятся в браузере). Админ может заменить любую своей.
+// Иконки по умолчанию (грузятся в браузере). Администратор может заменить любую своей.
 const ICON_RULES = [
   [/claude|anthropic/i, 'https://cdn.jsdelivr.net/npm/simple-icons@13/icons/anthropic.svg'],
   [/gpt|openai|chatgpt/i, 'https://cdn.jsdelivr.net/npm/simple-icons@13/icons/openai.svg'],
@@ -218,6 +232,7 @@ const I = {
   out: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'),
   chev: svg('<path d="m6 9 6 6 6-6"/>', 14),
   trash: svg('<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="m6 7 1 13h10l1-13"/>', 14),
+  clip: svg('<path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/>', 17),
 };
 const LOGO = `<svg width="26" height="22" viewBox="0 0 26 22" aria-hidden="true"><path d="M1.5 2 7 20 13 6 19 20 24.5 2" fill="none" stroke="#b5452c" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 
@@ -232,10 +247,13 @@ const state = {
   view: 'chat', user: null, profile: null,
   chats: [], currentChat: null, messages: [],
   models: [], selectedModel: null,
-  pending: false, adminTab: 'models', newKeys: [], status: ''
+  pending: false, adminTab: 'models', newKeys: [], status: '',
+  pendingImages: [],   // картинки, которые ещё не отправлены: { blob, url }
+  imageUrls: {}        // путь картинки в хранилище -> ссылка для показа
 };
 let authMode = 'login';
 let iconTargetId = null;
+let backdropDown = false;
 
 function toast(msg) {
   const t = $('#toast');
@@ -245,12 +263,31 @@ function toast(msg) {
   toast._t = setTimeout(() => t.classList.add('hidden'), 3500);
 }
 
-function translateErr(msg = '') {
-  if (msg.includes('Invalid login credentials')) return 'Неверная почта или пароль';
-  if (msg.includes('already registered')) return 'Такой пользователь уже есть';
-  if (msg.includes('Password should be')) return 'Пароль слишком короткий (минимум 6 символов)';
-  return msg;
+// Превращает технические ошибки в понятный текст
+function friendly(err) {
+  const m = String(err?.message ?? err ?? '');
+  const rules = [
+    [/Invalid login credentials/i, 'Неверная почта или пароль. Проверьте данные и попробуйте снова.'],
+    [/already registered|already been registered/i, 'Аккаунт с этой почтой уже есть. Попробуйте войти.'],
+    [/Password should be/i, 'Пароль должен быть не короче 6 символов.'],
+    [/invalid.*email|Email address .* is invalid/i, 'Похоже, почта введена с ошибкой.'],
+    [/Ключ неверный|уже использован|не подходит/i, 'Ключ не подошёл. Проверьте, что он введён без ошибок и выдан для этого тарифа.'],
+    [/Войдите в аккаунт|JWT|Сессия|session/i, 'Сессия закончилась. Войдите в аккаунт заново.'],
+    [/Failed to fetch|NetworkError|Load failed/i, 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.'],
+    [/Нет доступа к этой модели/i, 'Эта модель недоступна на вашем тарифе.'],
+    [/duplicate key/i, 'Такая запись уже есть.'],
+    [/row-level security|permission denied/i, 'Недостаточно прав для этого действия.'],
+    [/Bucket not found/i, 'Хранилище картинок ещё не настроено. Сообщите администратору.'],
+    [/too large|Payload/i, 'Картинка слишком большая. Попробуйте другую.'],
+    [/HTTP 40[13]|401|403/i, 'Модель не пустила нас. Проверьте ключ и адрес API в панели администратора.'],
+    [/HTTP 429|rate limit/i, 'Модель сейчас перегружена. Попробуйте через минуту.'],
+    [/HTTP 5\d\d/i, 'Сервер модели временно недоступен.'],
+    [/vision|multimodal|image|картин/i, 'Эта модель не умеет смотреть картинки. Выберите другую модель.'],
+  ];
+  for (const [re, text] of rules) if (re.test(m)) return text;
+  return 'Что-то пошло не так. Попробуйте ещё раз.';
 }
+const toastErr = (e) => toast(friendly(e));
 
 // ============ Иконки моделей ============
 function modelIcon(name, url, size = 26) {
@@ -259,10 +296,10 @@ function modelIcon(name, url, size = 26) {
   return `<span class="mi" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px"><span class="l">${letter}</span>${src ? `<img src="${esc(src)}" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()">` : ''}</span>`;
 }
 
-// Превращает загруженный файл в квадратную PNG-иконку 128×128 (data URL)
+// Квадратная PNG-иконка 128×128 из загруженного файла
 function fileToIconDataUrl(file) {
   return new Promise((resolve, reject) => {
-    if (!file.type.startsWith('image/')) return reject(new Error('Нужен файл изображения'));
+    if (!file.type.startsWith('image/')) return reject(new Error('Выберите файл изображения'));
     const img = new Image();
     img.onload = () => {
       const w = img.naturalWidth || 128, h = img.naturalHeight || 128;
@@ -272,8 +309,32 @@ function fileToIconDataUrl(file) {
       c.getContext('2d').drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, size, size);
       resolve(c.toDataURL('image/png'));
     };
-    img.onerror = () => reject(new Error('Не удалось открыть картинку'));
+    img.onerror = () => reject(new Error('Не получилось открыть эту картинку'));
     img.src = URL.createObjectURL(file);
+  });
+}
+
+// Уменьшает картинку до 1600 px и сохраняет как JPEG, чтобы быстро отправлять
+function resizeToJpeg(file, max = 1600) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k);
+      c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => {
+        URL.revokeObjectURL(url);
+        b ? resolve(b) : reject(new Error('Не получилось обработать картинку'));
+      }, 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Это не похоже на картинку')); };
+    img.src = url;
   });
 }
 
@@ -296,7 +357,7 @@ function tickTimers() {
   document.querySelectorAll('[data-expires]').forEach((el) => {
     const left = Math.floor((new Date(el.dataset.expires) - Date.now()) / 1000);
     if (left <= 0) {
-      el.textContent = 'Подписка истекла, активируйте новый ключ';
+      el.textContent = 'Срок тарифа истёк. Активируйте новый ключ.';
       el.style.color = '#b03a2e';
       return;
     }
@@ -304,13 +365,13 @@ function tickTimers() {
     const h = Math.floor((left % 86400) / 3600);
     const m = Math.floor((left % 3600) / 60);
     const s = left % 60;
-    el.textContent = `Осталось: ${d} д ${pad(h)}:${pad(m)}:${pad(s)}`;
+    el.textContent = `Осталось ${d} д ${pad(h)}:${pad(m)}:${pad(s)}`;
   });
 }
 setInterval(tickTimers, 1000);
 
 // ============ Повтор запроса (до 5 раз) ============
-async function withRetry(fn, retries = 5) {
+async function withRetry(fn, retries = RETRIES) {
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
@@ -318,7 +379,7 @@ async function withRetry(fn, retries = 5) {
     } catch (e) {
       lastErr = e;
       if (attempt < retries) {
-        state.status = `Ошибка, повтор ${attempt + 1} из ${retries}...`;
+        state.status = `Не получилось ответить, пробуем снова (${attempt + 1} из ${retries})…`;
         renderMessages();
         await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
       }
@@ -388,7 +449,7 @@ function renderTop() {
       : `<button class="btn-outline" data-action="open-auth" data-mode="login">${I.user} Войти</button>`}`;
 }
 
-// ============ Вход / регистрация (модалка) ============
+// ============ Вход и регистрация (окно) ============
 function openAuth(mode = 'login') {
   authMode = mode;
   renderAuthModal();
@@ -399,24 +460,26 @@ function closeAuth() {
 }
 
 function renderAuthModal() {
+  const login = authMode === 'login';
   $('#modal-root').innerHTML = `
   <div class="modal-back">
     <div class="modal">
       <button class="modal-x" data-action="close-auth" title="Закрыть">✕</button>
       <div class="modal-logo">${LOGO}<span>Pupkin AI</span></div>
-      <h2>${authMode === 'login' ? 'С возвращением' : 'Создайте аккаунт'}</h2>
+      <h2>${login ? 'С возвращением' : 'Создайте аккаунт'}</h2>
+      <p class="sub">${login ? 'Войдите, чтобы открыть чаты и тарифы.' : 'Это займёт меньше минуты.'}</p>
       <div class="tabs">
-        <button data-tab="login" class="${authMode === 'login' ? 'active' : ''}">Вход</button>
-        <button data-tab="register" class="${authMode === 'register' ? 'active' : ''}">Регистрация</button>
+        <button data-tab="login" class="${login ? 'active' : ''}">Вход</button>
+        <button data-tab="register" class="${!login ? 'active' : ''}">Регистрация</button>
       </div>
       <form id="auth-form" class="form">
-        <label>Почта</label>
+        <label>Электронная почта</label>
         <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
         <label>Пароль</label>
         <input type="password" name="password" required minlength="6"
-          autocomplete="${authMode === 'login' ? 'current-password' : 'new-password'}" placeholder="Минимум 6 символов">
+          autocomplete="${login ? 'current-password' : 'new-password'}" placeholder="Не короче 6 символов">
         <div class="err" id="auth-err"></div>
-        <button class="btn btn-primary" id="auth-btn" type="submit">${authMode === 'login' ? 'Войти' : 'Создать аккаунт'}</button>
+        <button class="btn btn-primary" id="auth-btn" type="submit">${login ? 'Войти' : 'Зарегистрироваться'}</button>
       </form>
     </div>
   </div>`;
@@ -428,7 +491,7 @@ async function loadProfile() {
   if (!user) { state.user = null; state.profile = null; return false; }
   state.user = user;
   const { data, error } = await sb.from('profiles').select('*').eq('id', user.id).single();
-  if (error) { toast('Ошибка профиля: ' + error.message); return false; }
+  if (error) { toastErr(error); return false; }
   state.profile = data;
   return true;
 }
@@ -441,7 +504,7 @@ async function enterAfterAuth() {
 }
 
 async function handleAuth(f) {
-  if (!sb) return toast('Сначала укажите настройки Supabase');
+  if (!sb) return toast('Сначала подключите базу данных Supabase');
   const email = f.email.value.trim();
   const password = f.password.value;
   const btn = $('#auth-btn');
@@ -461,12 +524,12 @@ async function handleAuth(f) {
       } else {
         authMode = 'login';
         err.className = 'ok';
-        err.textContent = 'Аккаунт создан. Если включено подтверждение почты, проверьте письмо и войдите.';
+        err.textContent = 'Готово! Проверьте почту, перейдите по ссылке и войдите.';
       }
     }
   } catch (ex) {
     err.className = 'err';
-    err.textContent = translateErr(ex.message);
+    err.textContent = friendly(ex);
   } finally {
     btn.disabled = false;
   }
@@ -474,7 +537,7 @@ async function handleAuth(f) {
 
 async function logout() {
   await sb.auth.signOut();
-  Object.assign(state, { user: null, profile: null, chats: [], currentChat: null, messages: [], models: [], selectedModel: null, pending: false, status: '' });
+  Object.assign(state, { user: null, profile: null, chats: [], currentChat: null, messages: [], models: [], selectedModel: null, pending: false, status: '', pendingImages: [] });
   go('chat');
 }
 
@@ -483,15 +546,22 @@ function renderChat() {
   $('#view').innerHTML = `
   <div id="chat">
     <div id="messages"></div>
+    <div id="bottom"></div>
     <div id="composer" class="composer">
-      <textarea id="input" rows="1" placeholder="Ваш вопрос или задача…"></textarea>
+      <div id="attach-preview" class="attach-list hidden"></div>
+      <textarea id="input" rows="1" placeholder="Напишите вопрос или прикрепите картинку…"></textarea>
       <div class="composer-foot">
-        <div class="model-wrap" id="model-picker"></div>
+        <div class="foot-left">
+          <button class="icon-btn" data-action="attach" title="Прикрепить картинку (до ${MAX_IMAGES})">${I.clip}</button>
+          <div class="model-wrap" id="model-picker"></div>
+        </div>
         <button class="send-btn" data-action="send" title="Отправить">↑</button>
       </div>
+      <input type="file" id="img-input" accept="image/*" multiple class="hidden">
     </div>
   </div>`;
   renderModelPicker();
+  renderAttachments();
   renderMessages();
 }
 
@@ -499,7 +569,7 @@ function renderModelPicker() {
   const el = $('#model-picker');
   if (!el) return;
   const cur = state.models.find(m => m.id === state.selectedModel);
-  const label = cur ? cur.display_name : (state.user ? 'Нет моделей' : 'Выберите модель');
+  const label = cur ? cur.display_name : (state.user ? 'Моделей пока нет' : 'Выберите модель');
   el.innerHTML = `
     <button class="model-btn" data-action="toggle-models">${cur ? modelIcon(cur.display_name, cur.icon_url, 18) : ''}<span>${esc(label)}</span>${I.chev}</button>
     <div class="model-menu">
@@ -507,9 +577,36 @@ function renderModelPicker() {
         ? (state.models.map(m => `
             <button class="model-opt ${m.id === state.selectedModel ? 'sel' : ''}" data-action="pick-model" data-id="${m.id}">
               ${modelIcon(m.display_name, m.icon_url, 22)}<span>${esc(m.display_name)}</span><small>${PLAN_NAMES[m.plan]}</small>
-            </button>`).join('') || '<div class="muted" style="padding:10px">Нет доступных моделей</div>')
-        : '<div class="muted" style="padding:10px">Войдите, чтобы выбрать модель</div>'}
+            </button>`).join('') || '<div class="muted" style="padding:10px">Администратор пока не подключил модели для вашего тарифа.</div>')
+        : '<div class="muted" style="padding:10px">Войдите, чтобы выбрать модель.</div>'}
     </div>`;
+}
+
+function renderAttachments() {
+  const box = $('#attach-preview');
+  if (!box) return;
+  box.innerHTML = state.pendingImages.map((im, i) => `
+    <div class="attach">
+      <img src="${esc(im.url)}" alt="">
+      <button data-action="remove-attach" data-i="${i}" title="Убрать">✕</button>
+    </div>`).join('');
+  box.classList.toggle('hidden', !state.pendingImages.length);
+}
+
+async function addImages(files) {
+  for (const f of files) {
+    if (state.pendingImages.length >= MAX_IMAGES) {
+      toast(`Можно прикрепить не больше ${MAX_IMAGES} картинок за раз.`);
+      break;
+    }
+    try {
+      const blob = await resizeToJpeg(f);
+      state.pendingImages.push({ blob, url: URL.createObjectURL(blob) });
+    } catch (ex) {
+      toastErr(ex);
+    }
+  }
+  renderAttachments();
 }
 
 function fmt(text) {
@@ -518,12 +615,23 @@ function fmt(text) {
   ).join('');
 }
 
+function msgHtml(m) {
+  const imgs = (m.image_paths || [])
+    .map(p => state.imageUrls[p] ? `<img class="msg-img" src="${esc(state.imageUrls[p])}" alt="Картинка из чата">` : '')
+    .join('');
+  return `
+    <div class="msg ${m.role}">
+      <div class="body">${imgs ? `<div class="msg-imgs">${imgs}</div>` : ''}${m.content ? fmt(m.content) : ''}</div>
+    </div>`;
+}
+
 function renderMessages() {
-  const chat = $('#chat'), comp = $('#composer'), box = $('#messages');
-  if (!chat || !comp || !box) return;
-  chat.appendChild(comp); // поле ввода сохраняем при перерисовке
+  const chat = $('#chat'), comp = $('#composer'), box = $('#messages'), bottom = $('#bottom');
+  if (!chat || !comp || !box || !bottom) return;
+  bottom.appendChild(comp); // сохраняем поле ввода при перерисовке
   const empty = !state.messages.length && !state.pending;
   chat.classList.toggle('is-empty', empty);
+  bottom.classList.toggle('hidden', empty);
 
   if (empty) {
     box.innerHTML = `
@@ -542,12 +650,10 @@ function renderMessages() {
       </div>`;
     box.querySelector('.slot').appendChild(comp);
   } else {
-    const msgs = state.messages.map(m => `
-      <div class="msg ${m.role}"><div class="body">${fmt(m.content)}</div></div>`).join('');
+    const msgs = state.messages.map(msgHtml).join('');
     const pending = state.pending
-      ? `<div class="msg assistant"><div class="body typing">${esc(state.status || 'Думаю...')}</div></div>` : '';
-    box.innerHTML = `<div class="msg-wrap">${msgs}${pending}</div><div class="sticky-slot"></div>`;
-    box.querySelector('.sticky-slot').appendChild(comp);
+      ? `<div class="msg assistant"><div class="body typing">${esc(state.status || 'Думаю…')}</div></div>` : '';
+    box.innerHTML = `<div class="msg-wrap">${msgs}${pending}</div>`;
     box.scrollTop = box.scrollHeight;
   }
 }
@@ -555,7 +661,7 @@ function renderMessages() {
 // Запрос идёт через Edge Function (прокси), поэтому CORS не мешает
 async function callModel(modelUuid, messages) {
   const { data: { session } } = await sb.auth.getSession();
-  if (!session) throw new Error('Сессия истекла, войдите снова');
+  if (!session) throw new Error('Сессия закончилась. Войдите заново.');
 
   const res = await fetch(`${SUPABASE_URL}/functions/v1/chat`, {
     method: 'POST',
@@ -564,11 +670,14 @@ async function callModel(modelUuid, messages) {
       'apikey': SUPABASE_ANON_KEY,
       'Authorization': `Bearer ${session.access_token}`
     },
-    body: JSON.stringify({ model_uuid: modelUuid, messages })
+    body: JSON.stringify({
+      model_uuid: modelUuid,
+      messages: messages.map(m => ({ role: m.role, content: m.content, image_paths: m.image_paths || [] }))
+    })
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || data.error) throw new Error(data.error || `Ошибка HTTP ${res.status}`);
-  if (!data.reply) throw new Error('Пустой ответ от модели');
+  if (!res.ok || data.error) throw new Error(data.error || `HTTP ${res.status}`);
+  if (!data.reply) throw new Error('Пустой ответ');
   return data.reply;
 }
 
@@ -580,20 +689,33 @@ async function sendMessage() {
   const input = $('#input');
   if (!input) return;
   const text = input.value.trim();
-  if (!text) return;
-  if (!state.selectedModel) return toast('Нет доступной модели. Попросите администратора добавить её.');
+  const images = state.pendingImages;
+  if (!text && !images.length) return;
+  if (!state.selectedModel) return toast('Выберите модель в списке под полем ввода.');
 
   if (!state.currentChat && !(await createChat())) return;
   const chat = state.currentChat;
 
+  // Пути для картинок создаём заранее, чтобы сразу показать их в чате
+  const paths = images.map(() => `${state.user.id}/${crypto.randomUUID()}.jpg`);
+  paths.forEach((p, i) => { state.imageUrls[p] = images[i].url; });
+  const userMsg = { role: 'user', content: text, image_paths: paths };
+
   input.value = '';
   input.style.height = 'auto';
-  state.messages.push({ role: 'user', content: text });
+  state.pendingImages = [];
+  renderAttachments();
+  state.messages.push(userMsg);
   state.pending = true;
   renderMessages();
 
   try {
-    const { error: e1 } = await sb.from('messages').insert({ chat_id: chat.id, role: 'user', content: text });
+    for (let i = 0; i < images.length; i++) {
+      const { error } = await sb.storage.from('chat-images').upload(paths[i], images[i].blob, { contentType: 'image/jpeg' });
+      if (error) throw error;
+    }
+
+    const { error: e1 } = await sb.from('messages').insert({ chat_id: chat.id, role: 'user', content: text, image_paths: paths });
     if (e1) throw e1;
 
     const history = state.messages.slice(-30);
@@ -604,14 +726,14 @@ async function sendMessage() {
     state.messages.push({ role: 'assistant', content: reply });
 
     if (chat.title === 'Новый чат') {
-      const title = text.slice(0, 40);
+      const title = (text || 'Картинка').slice(0, 40);
       chat.title = title;
       await sb.from('chats').update({ title }).eq('id', chat.id);
       renderSidebar();
       renderTop();
     }
   } catch (ex) {
-    toast('Ошибка: ' + ex.message);
+    toastErr(ex);
   } finally {
     state.pending = false;
     state.status = '';
@@ -623,7 +745,7 @@ async function sendMessage() {
 async function loadChats() {
   if (!sb || !state.user) return;
   const { data, error } = await sb.from('chats').select('id,title,created_at').order('created_at', { ascending: false });
-  if (error) return toast(error.message);
+  if (error) return toastErr(error);
   state.chats = data || [];
 }
 
@@ -633,13 +755,13 @@ function renderChatList() {
   box.innerHTML = state.chats.map(c => `
     <div class="recent-item ${state.currentChat?.id === c.id ? 'active' : ''}">
       <span data-chat="${c.id}">${esc(c.title)}</span>
-      <button data-action="del-chat" data-id="${c.id}" title="Удалить">${I.trash}</button>
-    </div>`).join('') || '<div class="muted" style="font-size:13px;padding:6px 10px">Чатов пока нет</div>';
+      <button data-action="del-chat" data-id="${c.id}" title="Удалить чат">${I.trash}</button>
+    </div>`).join('') || '<div class="muted" style="font-size:13px;padding:6px 10px">Здесь появятся ваши чаты</div>';
 }
 
 async function createChat() {
   const { data, error } = await sb.from('chats').insert({ user_id: state.user.id, title: 'Новый чат' }).select().single();
-  if (error) { toast(error.message); return null; }
+  if (error) { toastErr(error); return null; }
   state.chats.unshift(data);
   state.currentChat = data;
   state.messages = [];
@@ -652,17 +774,24 @@ async function createChat() {
 async function openChat(id) {
   const chat = state.chats.find(c => c.id === id);
   if (!chat) return;
-  const { data, error } = await sb.from('messages').select('role,content').eq('chat_id', id).order('created_at');
-  if (error) return toast(error.message);
+  const { data, error } = await sb.from('messages').select('role,content,image_paths').eq('chat_id', id).order('created_at');
+  if (error) return toastErr(error);
+
+  const paths = [...new Set((data || []).flatMap(m => m.image_paths || []))];
+  if (paths.length) {
+    const { data: signed } = await sb.storage.from('chat-images').createSignedUrls(paths, 3600);
+    (signed || []).forEach(s => { if (s.signedUrl) state.imageUrls[s.path] = s.signedUrl; });
+  }
+
   state.currentChat = chat;
   state.messages = data || [];
   go('chat');
 }
 
 async function deleteChat(id) {
-  if (!confirm('Удалить этот чат?')) return;
+  if (!confirm('Удалить чат? Его нельзя будет восстановить.')) return;
   const { error } = await sb.from('chats').delete().eq('id', id);
-  if (error) return toast(error.message);
+  if (error) return toastErr(error);
   state.chats = state.chats.filter(c => c.id !== id);
   if (state.currentChat?.id === id) {
     state.currentChat = null;
@@ -675,7 +804,7 @@ async function deleteChat(id) {
 async function loadModels() {
   if (!sb || !state.user) return;
   const { data, error } = await sb.rpc('list_available_models');
-  if (error) toast(error.message);
+  if (error) toastErr(error);
   state.models = error ? [] : (data || []);
   if (!state.models.find(m => m.id === state.selectedModel)) {
     state.selectedModel = state.models[0]?.id || null;
@@ -686,7 +815,7 @@ function renderModels() {
   $('#view').innerHTML = `
   <div class="page">
     <h1 class="page-title">Модели</h1>
-    <p class="page-sub">Модели, доступные вашему тарифу. Выберите одну, и она откроется в чате.</p>
+    <p class="page-sub">Модели, которые доступны вашему тарифу. Нажмите на карточку, чтобы сразу начать чат с ней.</p>
     ${state.user
       ? `<div class="model-grid">
           ${state.models.map(m => `
@@ -695,9 +824,9 @@ function renderModels() {
               <div class="mc-name">${esc(m.display_name)}</div>
               <div class="mc-id">${esc(m.model_id)}</div>
               <span class="pill">${PLAN_NAMES[m.plan]}</span>
-            </button>`).join('') || '<p class="muted">Пока нет доступных моделей.</p>'}
+            </button>`).join('') || '<p class="muted">Пока нет доступных моделей. Они появятся, когда администратор их подключит.</p>'}
          </div>`
-      : `<p class="muted">Войдите, чтобы увидеть модели.</p>`}
+      : `<p class="muted">Войдите, чтобы увидеть модели для вашего тарифа.</p>`}
   </div>`;
 }
 
@@ -707,62 +836,62 @@ function renderPlans() {
   $('#view').innerHTML = `
   <div class="page">
     <h1 class="page-title">Подписка</h1>
-    <p class="page-sub">Текущий план: <b>${PLAN_NAMES[cur]}</b>${t ? ' · ' + t : ''}</p>
+    <p class="page-sub">${cur === 'none' ? 'Выберите тариф, чтобы начать работу.' : `Ваш тариф: <b>${PLAN_NAMES[cur]}</b>${t ? ' · ' + t : ''}`}</p>
     <div class="plans">
       <div class="card plan">
         <h3>Free</h3>
         <div class="price">Бесплатно</div>
-        <ul><li>Модели, открытые для всех</li><li>Создание чатов</li></ul>
+        <ul><li>Модели, открытые всем</li><li>Чаты с ИИ</li></ul>
         <button class="btn" data-action="choose-free" ${cur !== 'none' ? 'disabled' : ''}>Выбрать Free</button>
       </div>
       <div class="card plan featured">
         <h3>Premium</h3>
         <div class="price">По ключу</div>
-        <ul><li>Модели Free и Premium</li><li>Создание чатов</li></ul>
+        <ul><li>Модели Free и Premium</li><li>Чаты с ИИ</li></ul>
         <input id="key-premium" placeholder="PUP-XXXX-XXXX-XXXX" autocomplete="off">
-        <button class="btn btn-primary" data-action="redeem" data-plan="premium" ${cur === 'premium' ? 'disabled' : ''}>Активировать Premium</button>
+        <button class="btn btn-primary" data-action="redeem" data-plan="premium" ${cur === 'premium' ? 'disabled' : ''}>Активировать ключ</button>
       </div>
       <div class="card plan">
         <h3>Ultra</h3>
         <div class="price">По ключу</div>
-        <ul><li>Модели всех планов</li><li>Создание чатов</li></ul>
+        <ul><li>Все модели сайта</li><li>Чаты с ИИ</li></ul>
         <input id="key-ultra" placeholder="PUP-XXXX-XXXX-XXXX" autocomplete="off">
-        <button class="btn btn-primary" data-action="redeem" data-plan="ultra" ${cur === 'ultra' ? 'disabled' : ''}>Активировать Ultra</button>
+        <button class="btn btn-primary" data-action="redeem" data-plan="ultra" ${cur === 'ultra' ? 'disabled' : ''}>Активировать ключ</button>
       </div>
     </div>
-    <p class="muted" style="margin-top:20px;font-size:13px">Ключи Premium и Ultra выдаёт администратор.</p>
+    <p class="muted" style="margin-top:20px;font-size:13px">Ключи Premium и Ultra выдаёт администратор. Срок действия указан в самом ключе.</p>
   </div>`;
 }
 
 async function chooseFree() {
   const { error } = await sb.rpc('choose_free_plan');
-  if (error) return toast(error.message);
+  if (error) return toastErr(error);
   await loadProfile();
   await loadModels();
-  toast('План Free выбран');
+  toast('Тариф Free подключён. Добро пожаловать!');
   go('chat');
 }
 
 async function redeem(plan) {
   const code = $('#key-' + plan).value.trim().toUpperCase();
-  if (!code) return toast('Введите ключ');
+  if (!code) return toast('Введите ключ активации.');
   const { error } = await sb.rpc('redeem_plan_key', { p_code: code, p_plan: plan });
-  if (error) return toast(error.message);
+  if (error) return toastErr(error);
   await loadProfile();
   await loadModels();
-  toast(`План ${PLAN_NAMES[plan]} активирован`);
+  toast(`Тариф ${PLAN_NAMES[plan]} активирован!`);
   go('chat');
 }
 
-// ============ Админ-панель ============
+// ============ Панель администратора ============
 function renderAdmin() {
   $('#view').innerHTML = `
   <div class="page">
-    <h1 class="page-title">Админ-панель</h1>
-    <p class="page-sub">Модели, их иконки и ключи активации.</p>
+    <h1 class="page-title">Панель администратора</h1>
+    <p class="page-sub">Подключайте модели, задавайте им иконки и выдавайте ключи доступа.</p>
     <div class="tabs">
       <button data-atab="models" class="${state.adminTab === 'models' ? 'active' : ''}">Модели</button>
-      <button data-atab="keys" class="${state.adminTab === 'keys' ? 'active' : ''}">Ключи</button>
+      <button data-atab="keys" class="${state.adminTab === 'keys' ? 'active' : ''}">Ключи доступа</button>
     </div>
     <div id="admin-content"></div>
   </div>`;
@@ -774,53 +903,53 @@ async function renderAdminModels() {
   const { data, error } = await sb.from('ai_models').select('*').order('created_at');
   const box = $('#admin-content');
   if (!box) return;
-  if (error) return box.innerHTML = `<div class="err">${esc(error.message)}</div>`;
+  if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
 
   box.innerHTML = `
   <div class="admin-grid">
     <div class="card">
-      <h3>Добавить модель</h3>
+      <h3>Подключить модель</h3>
       <form id="model-form" class="form">
-        <label>Название (видно пользователям)</label>
-        <input name="display_name" required placeholder="Claude">
-        <label>Base URL</label>
+        <label>Название для пользователей</label>
+        <input name="display_name" required placeholder="Claude Sonnet">
+        <label>Адрес API (Base URL)</label>
         <input name="base_url" required placeholder="https://api.openai.com/v1">
-        <label>ID модели</label>
+        <label>Идентификатор модели</label>
         <input name="model_id" required placeholder="gpt-4o-mini">
-        <label>API-ключ</label>
-        <input name="api_key" required type="password" placeholder="sk-...">
-        <label>Для какого плана</label>
+        <label>API-ключ провайдера</label>
+        <input name="api_key" required type="password" placeholder="Вставьте ключ">
+        <label>Доступна на тарифе</label>
         <select name="plan">
           <option value="free">Free</option>
           <option value="premium">Premium</option>
           <option value="ultra">Ultra</option>
         </select>
-        <label>Иконка (файл, необязательно)</label>
+        <label>Иконка (картинка, необязательно)</label>
         <input name="icon_file" type="file" accept="image/*">
-        <label>или ссылка на иконку (необязательно)</label>
-        <input name="icon_url" placeholder="https://...">
-        <button class="btn btn-primary" type="submit">Сохранить модель</button>
+        <label>Или ссылка на иконку (необязательно)</label>
+        <input name="icon_url" placeholder="https://…">
+        <button class="btn btn-primary" type="submit">Подключить модель</button>
       </form>
     </div>
     <div class="card title-card">
       <h3>Модели (${data.length})</h3>
       <input type="file" id="icon-picker" accept="image/*" class="hidden">
       <table>
-        <thead><tr><th>Иконка</th><th>Название</th><th>ID модели</th><th>План</th><th></th></tr></thead>
+        <thead><tr><th>Иконка</th><th>Название</th><th>Идентификатор</th><th>Тариф</th><th></th></tr></thead>
         <tbody>
           ${data.map(m => `
             <tr>
               <td>
                 <div class="row" style="gap:8px;flex-wrap:nowrap">
                   ${modelIcon(m.display_name, m.icon_url, 30)}
-                  <button class="btn btn-ghost btn-sm" data-action="set-icon" data-id="${m.id}">Сменить</button>
+                  <button class="btn btn-ghost btn-sm" data-action="set-icon" data-id="${m.id}">Заменить</button>
                 </div>
               </td>
               <td>${esc(m.display_name)}<br><code>${esc(m.base_url)}</code></td>
               <td><code>${esc(m.model_id)}</code></td>
               <td><span class="pill">${PLAN_NAMES[m.plan]}</span></td>
               <td><button class="btn btn-sm btn-danger" data-action="del-model" data-id="${m.id}">Удалить</button></td>
-            </tr>`).join('') || '<tr><td colspan="5" class="muted">Моделей пока нет</td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="5" class="muted">Моделей пока нет. Подключите первую через форму слева.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -831,41 +960,41 @@ async function renderAdminKeys() {
   const { data, error } = await sb.from('plan_keys').select('*').order('created_at', { ascending: false }).limit(300);
   const box = $('#admin-content');
   if (!box) return;
-  if (error) return box.innerHTML = `<div class="err">${esc(error.message)}</div>`;
+  if (error) return box.innerHTML = `<div class="err">${esc(friendly(error))}</div>`;
 
   box.innerHTML = `
   <div class="admin-grid">
     <div class="card">
       <h3>Создать ключи</h3>
       <form id="key-form" class="form">
-        <label>План</label>
+        <label>Тариф</label>
         <select name="plan">
           <option value="premium">Premium</option>
           <option value="ultra">Ultra</option>
         </select>
-        <label>Количество (1–50)</label>
+        <label>Сколько ключей</label>
         <input name="count" type="number" min="1" max="50" value="5" required>
-        <label>Срок действия (дней)</label>
+        <label>Срок действия, дней</label>
         <input name="days" type="number" min="1" max="3650" value="30" required>
-        <button class="btn btn-primary" type="submit">Сгенерировать</button>
+        <button class="btn btn-primary" type="submit">Создать ключи</button>
       </form>
       ${state.newKeys.length ? `
-        <label class="muted" style="font-size:12.5px;display:block;margin:18px 0 6px">Новые ключи (нажмите, чтобы выделить):</label>
+        <label class="muted" style="font-size:12.5px;display:block;margin:18px 0 6px">Новые ключи. Нажмите, чтобы выделить все.</label>
         <textarea rows="8" readonly onclick="this.select()">${esc(state.newKeys.join('\n'))}</textarea>` : ''}
     </div>
     <div class="card title-card">
       <h3>Ключи (${data.length})</h3>
       <table>
-        <thead><tr><th>Код</th><th>План</th><th>Срок</th><th>Статус</th><th></th></tr></thead>
+        <thead><tr><th>Ключ</th><th>Тариф</th><th>Срок</th><th>Статус</th><th></th></tr></thead>
         <tbody>
           ${data.map(k => `
             <tr>
               <td><code>${esc(k.code)}</code></td>
               <td><span class="pill">${PLAN_NAMES[k.plan]}</span></td>
               <td>${k.duration_days} дн.</td>
-              <td>${k.used_by ? 'Использован' : 'Свободен'}</td>
+              <td>${k.used_by ? 'Активирован' : 'Свободен'}</td>
               <td>${k.used_by ? '' : `<button class="btn btn-sm btn-danger" data-action="del-key" data-code="${esc(k.code)}">Удалить</button>`}</td>
-            </tr>`).join('') || '<tr><td colspan="5" class="muted">Ключей нет</td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="5" class="muted">Ключей пока нет.</td></tr>'}
         </tbody>
       </table>
     </div>
@@ -881,16 +1010,21 @@ function genCode() {
   return `PUP-${s.slice(0, 4)}-${s.slice(4, 8)}-${s.slice(8, 12)}`;
 }
 
-async function deleteRow(table, column, value, after) {
-  if (!confirm('Удалить?')) return;
+async function deleteRow(table, column, value, after, question) {
+  if (!confirm(question)) return;
   const { error } = await sb.from(table).delete().eq(column, value);
-  if (error) return toast(error.message);
+  if (error) return toastErr(error);
   after();
 }
 
 // ============ Обработчики событий ============
+document.addEventListener('mousedown', (e) => {
+  // Окно закрываем, только если и нажатие, и отпускание были на фоне (а не при выделении текста)
+  backdropDown = !!e.target.matches?.('.modal-back');
+});
+
 document.addEventListener('click', async (e) => {
-  if (e.target.matches?.('.modal-back')) return closeAuth();
+  if (backdropDown && e.target.matches?.('.modal-back')) return closeAuth();
 
   if (!e.target.closest('.model-wrap')) {
     document.querySelectorAll('.model-wrap.open').forEach(w => w.classList.remove('open'));
@@ -923,6 +1057,13 @@ async function onAction(action, el) {
       return;
     case 'del-chat':      return deleteChat(el.dataset.id);
     case 'send':          return sendMessage();
+    case 'attach':
+      if (!state.user) return openAuth('login');
+      $('#img-input')?.click();
+      return;
+    case 'remove-attach':
+      state.pendingImages.splice(+el.dataset.i, 1);
+      return renderAttachments();
     case 'starter': {
       if (!state.user) return openAuth('login');
       const input = $('#input');
@@ -942,12 +1083,14 @@ async function onAction(action, el) {
       return go('chat');
     case 'choose-free':   return chooseFree();
     case 'redeem':        return redeem(el.dataset.plan);
-    case 'del-model':     return deleteRow('ai_models', 'id', el.dataset.id, renderAdminModels);
+    case 'del-model':
+      return deleteRow('ai_models', 'id', el.dataset.id, renderAdminModels, 'Отключить модель? Пользователи перестанут её видеть.');
     case 'set-icon':
       iconTargetId = el.dataset.id;
       $('#icon-picker')?.click();
       return;
-    case 'del-key':       return deleteRow('plan_keys', 'code', el.dataset.code, renderAdminKeys);
+    case 'del-key':
+      return deleteRow('plan_keys', 'code', el.dataset.code, renderAdminKeys, 'Удалить ключ? Его нельзя будет использовать.');
   }
 }
 
@@ -970,11 +1113,11 @@ document.addEventListener('submit', async (e) => {
     const file = f.icon_file.files[0];
     if (file) {
       try { v.icon_url = await fileToIconDataUrl(file); }
-      catch (ex) { return toast(ex.message); }
+      catch (ex) { return toastErr(ex); }
     }
     const { error } = await sb.from('ai_models').insert(v);
-    if (error) return toast(error.message);
-    toast('Модель сохранена');
+    if (error) return toastErr(error);
+    toast('Модель подключена');
     return renderAdminModels();
   }
 
@@ -984,7 +1127,7 @@ document.addEventListener('submit', async (e) => {
     const days = Math.min(3650, Math.max(1, parseInt(f.days.value, 10) || 30));
     const codes = Array.from({ length: n }, () => genCode());
     const { error } = await sb.from('plan_keys').insert(codes.map(code => ({ code, plan, duration_days: days })));
-    if (error) return toast(error.message);
+    if (error) return toastErr(error);
     state.newKeys = codes;
     toast(`Создано ключей: ${n}`);
     return renderAdminKeys();
@@ -992,22 +1135,38 @@ document.addEventListener('submit', async (e) => {
 });
 
 document.addEventListener('change', async (e) => {
-  if (e.target.id !== 'icon-picker' || !iconTargetId) return;
-  const file = e.target.files[0];
-  const id = iconTargetId;
-  iconTargetId = null;
-  e.target.value = '';
-  if (!file) return;
-  try {
-    const url = await fileToIconDataUrl(file);
-    const { error } = await sb.from('ai_models').update({ icon_url: url }).eq('id', id);
-    if (error) throw error;
-    toast('Иконка сохранена');
-    await loadModels();
-    renderAdminModels();
-  } catch (ex) {
-    toast(ex.message);
+  if (e.target.id === 'img-input') {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    return addImages(files);
   }
+
+  if (e.target.id === 'icon-picker' && iconTargetId) {
+    const file = e.target.files[0];
+    const id = iconTargetId;
+    iconTargetId = null;
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const url = await fileToIconDataUrl(file);
+      const { error } = await sb.from('ai_models').update({ icon_url: url }).eq('id', id);
+      if (error) throw error;
+      toast('Иконка обновлена');
+      await loadModels();
+      renderAdminModels();
+    } catch (ex) {
+      toastErr(ex);
+    }
+  }
+});
+
+document.addEventListener('paste', (e) => {
+  if (e.target.id !== 'input') return;
+  const files = Array.from(e.clipboardData?.files || []).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  e.preventDefault();
+  if (!state.user) return openAuth('login');
+  addImages(files);
 });
 
 document.addEventListener('keydown', (e) => {
