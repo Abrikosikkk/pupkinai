@@ -3,7 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 // Прокси между браузером и моделью. Ключи провайдера никогда не уходят в браузер.
 // Без MCP-серверов ответ стримится. С MCP модель получает инструменты включённых серверов,
 // вызовы инструментов идут через MCP и показываются в блоке «Думает».
-// Поддерживаются продолжение после ошибки (body.resume) и остановка (отмена потока).
+// Поддерживаются продолжение после ошибки (body.resume), остановка (отмена потока),
+// Effort по тарифу, режим Ai'S (только Premium) и пинг моделей (action: 'ping').
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -15,6 +16,11 @@ const MAX_IMAGES_PER_MSG = 4;
 const MAX_TOOL_ROUNDS = 6;  // сколько раз модель может вызвать инструменты за один ответ
 const enc = new TextEncoder();
 
+// Effort: уровни сайта и значения, которые уходят провайдеру.
+// Если провайдер знает уровень 'max', замените здесь 'high' на 'max'.
+const EFFORT_LEVELS = ['low', 'medium', 'high', 'max'];
+const EFFORT_MAP: Record<string, string> = { low: 'low', medium: 'medium', high: 'high', max: 'high' };
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -25,6 +31,15 @@ function toBase64(bytes: Uint8Array): string {
     s += String.fromCharCode(...bytes.subarray(i, i + CH));
   }
   return btoa(s);
+}
+
+// Effort, который разрешён тарифом: Free — нельзя, Premium — до high, Ultra — до max
+function clampEffort(plan: string, raw: unknown): string | null {
+  if (typeof raw !== 'string' || !EFFORT_LEVELS.includes(raw)) return null;
+  const limit = plan === 'ultra' ? 'max' : plan === 'premium' ? 'high' : null;
+  if (!limit) return null;
+  const idx = Math.min(EFFORT_LEVELS.indexOf(raw), EFFORT_LEVELS.indexOf(limit));
+  return EFFORT_MAP[EFFORT_LEVELS[idx]];
 }
 
 // ---------- MCP ----------
@@ -132,13 +147,22 @@ async function loadMcpTools(servers: any[], send: (o: unknown) => void) {
 
 // ---------- Модель ----------
 
-async function providerFetch(model: any, body: Record<string, unknown>, signal?: AbortSignal) {
+async function providerFetch(model: any, body: Record<string, unknown>, signal?: AbortSignal, effort?: string | null) {
+  const extra = effort ? { reasoning_effort: effort } : {};
   return await fetch(`${String(model.base_url).replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${model.api_key}` },
-    body: JSON.stringify({ model: model.model_id, ...body }),
+    body: JSON.stringify({ model: model.model_id, ...extra, ...body }),
     signal,
   });
+}
+
+// Сколько токенов потрачено в одном ответе (может складываться из нескольких запросов)
+type Usage = { prompt: number; completion: number };
+function addUsage(u: Usage, x: any) {
+  if (!x) return;
+  u.prompt += Number(x.prompt_tokens) || 0;
+  u.completion += Number(x.completion_tokens) || 0;
 }
 
 async function providerError(res: Response) {
@@ -149,9 +173,9 @@ async function providerError(res: Response) {
 }
 
 // Обычный стриминг без инструментов
-async function streamPlain(model: any, convo: any[], send: (o: unknown) => void, signal: AbortSignal) {
+async function streamPlain(model: any, convo: any[], send: (o: unknown) => void, signal: AbortSignal, effort: string | null, usage: Usage) {
   send({ type: 'status', text: 'Отправляю запрос модели…' });
-  const res = await providerFetch(model, { messages: convo, stream: true }, signal);
+  const res = await providerFetch(model, { messages: convo, stream: true, stream_options: { include_usage: true } }, signal, effort);
   if (!res.ok || !res.body) throw await providerError(res);
 
   send({ type: 'status', text: 'Модель думает…' });
@@ -173,6 +197,7 @@ async function streamPlain(model: any, convo: any[], send: (o: unknown) => void,
       if (!payload || payload === '[DONE]') continue;
       let d: any;
       try { d = JSON.parse(payload); } catch { continue; }
+      if (d.usage) addUsage(usage, d.usage);
       const delta = d.choices?.[0]?.delta || {};
       // Разные провайдеры называют рассуждения по-разному
       const reasoning = delta.reasoning_content ?? delta.reasoning;
@@ -188,7 +213,7 @@ async function streamPlain(model: any, convo: any[], send: (o: unknown) => void,
 
 // Цикл с инструментами: модель вызывает MCP-инструменты, пока не даст ответ.
 // После каждого раунда отправляем клиенту сообщения раунда (resume), чтобы при ошибке продолжить с них.
-async function runWithTools(model: any, convo: any[], servers: any[], send: (o: unknown) => void, signal: AbortSignal) {
+async function runWithTools(model: any, convo: any[], servers: any[], send: (o: unknown) => void, signal: AbortSignal, effort: string | null, usage: Usage) {
   send({ type: 'status', text: 'Подключаю MCP-серверы…' });
   const { tools, toolMap } = await loadMcpTools(servers, send);
 
@@ -198,9 +223,10 @@ async function runWithTools(model: any, convo: any[], servers: any[], send: (o: 
       messages: convo,
       stream: false,
       tools: tools.length ? tools : undefined,
-    }, signal);
+    }, signal, effort);
     if (!res.ok) throw await providerError(res);
     const data: any = await res.json();
+    addUsage(usage, data.usage);
     const msg = data?.choices?.[0]?.message;
     if (!msg) throw new Error('Пустой ответ от модели');
 
@@ -319,11 +345,43 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Пинг моделей: время ответа провайдера и доступность (для выбора модели)
+  if (body.action === 'ping') {
+    const { data: list } = await supabase.rpc('list_available_models');
+    const results: Record<string, { ms: number | null; ok: boolean }> = {};
+    await Promise.all((list || []).map(async (m: any) => {
+      const { data: c } = await supabase.rpc('get_model_credentials', { p_model: m.id });
+      const cred = Array.isArray(c) ? c[0] : c;
+      if (!cred) { results[m.id] = { ms: null, ok: false }; return; }
+      const t0 = Date.now();
+      try {
+        const r = await fetch(`${String(cred.base_url).replace(/\/$/, '')}/models`, {
+          headers: { 'Authorization': `Bearer ${cred.api_key}` },
+          signal: AbortSignal.timeout(8000),
+        });
+        // ok: провайдер ответил и ключ принят (404 — адрес списка моделей не поддержан, но сервер живой)
+        results[m.id] = { ms: Date.now() - t0, ok: r.ok || r.status === 404 };
+        await r.body?.cancel();
+      } catch {
+        results[m.id] = { ms: null, ok: false };
+      }
+    }));
+    return json({ results });
+  }
+
   // Проверка доступа к модели (до начала стрима, чтобы ошибку сразу увидеть)
   const { data: cred, error: cerr } = await supabase.rpc('get_model_credentials', { p_model: body.model_uuid });
   if (cerr) return json({ error: cerr.message }, 403);
   const model = Array.isArray(cred) ? cred[0] : cred;
   if (!model) return json({ error: 'Модель не найдена' }, 404);
+
+  // Тариф: ограничивает Effort и доступ к режиму Ai'S
+  const { data: planRaw } = await supabase.rpc('current_plan');
+  const plan: string = planRaw || 'none';
+  if (body.ais && plan !== 'premium' && plan !== 'ultra') {
+    return json({ error: "Режим Ai'S доступен с подписки Premium" }, 403);
+  }
+  const effort = clampEffort(plan, body.effort);
 
   // Включённые MCP-серверы пользователя (RLS отдаёт только свои)
   const { data: servers } = await supabase
@@ -337,6 +395,7 @@ Deno.serve(async (req) => {
     : [];
 
   const ac = new AbortController();
+  const usage: Usage = { prompt: 0, completion: 0 };
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -354,18 +413,29 @@ Deno.serve(async (req) => {
         // Если ответ уже начался, просим модель продолжить, а не начинать заново
         const last = resumeIn[resumeIn.length - 1];
         if (last && last.role === 'assistant' && typeof last.content === 'string' && last.content && !last.tool_calls) {
-          convo.push({ role: 'user', content: 'Продолжи ответ с того места, где остановился, не повторяя уже написанное.' });
+          // Напоминаем инструкцию модели, чтобы продолжение не потеряло её
+          const reminder = model.system_prompt ? ` Соблюдай инструкцию: ${String(model.system_prompt)}` : '';
+          convo.push({ role: 'user', content: `Продолжи ответ с того места, где остановился, не повторяя уже написанное.${reminder}` });
         }
 
         if (mcpServers.length) {
-          await runWithTools(model, convo, mcpServers, send, ac.signal);
+          await runWithTools(model, convo, mcpServers, send, ac.signal, effort, usage);
         } else {
-          await streamPlain(model, convo, send, ac.signal);
+          await streamPlain(model, convo, send, ac.signal, effort, usage);
         }
         send({ type: 'done' });
       } catch (e) {
         send({ type: 'error', error: (e as Error).message });
       } finally {
+        // Записываем расход токенов (ошибку записи не показываем пользователю)
+        if (usage.prompt + usage.completion > 0) {
+          await supabase.from('token_usage').insert({
+            user_id: user.id,
+            model_id: String(model.model_id),
+            prompt_tokens: usage.prompt,
+            completion_tokens: usage.completion,
+          });
+        }
         try { controller.close(); } catch { /* уже закрыт */ }
       }
     },
