@@ -2,7 +2,7 @@
 """
 Запуск Pupkin AI на localhost.
 
-Использование (в папке с index.html):
+Использование (в папке с index67.html):
     python start.py          # порт 8000
     python start.py 5500     # другой порт
 
@@ -29,7 +29,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 def main():
     socketserver.TCPServer.allow_reuse_address = True
-    url = f"http://localhost:{PORT}/index.html"
+    url = f"http://localhost:{PORT}/index67.html"
     with socketserver.TCPServer(("127.0.0.1", PORT), QuietHandler) as httpd:
         print(f"Pupkin AI запущен: {url}")
         print("Остановить сервер: Ctrl+C")
